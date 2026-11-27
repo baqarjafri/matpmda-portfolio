@@ -1,0 +1,447 @@
+---
+title: "My working days with an AI assistant, 24 September to 26 November 2026"
+author: "Baqar Jafri"
+date: "`r format(Sys.Date(), '%d %B %Y')`"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, comment = "", fig.width = 6, fig.align = "center",
+                      dev.args = list(pointsize = 13))
+# Slim margins on every chart: room for the axis labels, little empty space above
+knitr::knit_hooks$set(slim = function(before, options, envir) {
+  if (before) par(mar = c(4.2, 4.2, 1, 1))
+})
+knitr::opts_chunk$set(slim = TRUE)
+```
+
+# Introduction:
+
+My dataset is a record of my own working days with Claude Code, an AI assistant that runs commands, reads and edits files and searches the web for me. I use it every day, in the Claude desktop app and in the Claude Code extension inside the Cursor editor, for software development, for my projects on AI in education, and for computational experiments. My work is on AI in education, so this record lets me study my own practice with the methods of this course.
+
+Claude Code keeps a log of every session on my computer. The script `extract/extract.R` reads those logs and totals each day's messages, and `extract/README.md` sets out every rule it applies. Nothing in the table is typed by hand.
+
+**Why 24 September to 26 November:** Term began on 21 September. Claude Code deletes the log of a Cursor session 30 days after the session last changed, so a day can only be counted from a copy of the logs made within 30 days of it. My first copy, made on 23 October, holds every day whole from 24 September, so the table starts there. It ends on 26 November, the last full day before I locked the data on 27 November. Each day is read from the earliest copy that still held it whole. Two copies both hold 12 to 21 October, and they give the same daily totals, apart from one message that holds none of my words. The sessions in which I built this portfolio are not counted, so that the record does not study itself; this thins seven days slightly.
+
+```{r data}
+d <- read.table("days.txt", header = TRUE, sep = "\t")   # read the tab-separated file
+head(d)                                                   # the first six days
+nrow(d)                                                   # how many days
+```
+
+Each row is one day: `r nrow(d)` days, from 24 September to 26 November 2026. The first row reads: on 24 September I sent Claude `r d$messages[1]` messages holding `r format(d$words[1], big.mark = ",")` words, Claude took `r d$actions[1]` actions in reply, and my words held `r d$traces[1]` fillers and pauses.
+
+| Column | What it records |
+|---|---|
+| `date` | The day, UK time |
+| `messages` | Messages I sent to Claude that day, in either app |
+| `words` | Words I typed or spoke in those messages, not counting pasted text or code |
+| `actions` | Actions Claude took in reply: running a command, reading or editing a file, searching the web |
+| `traces` | Fillers (um, uh, erm) and mid-sentence pauses ("word... word") in my words |
+
+Four more columns are worked out in R. `weekend` is TRUE on Saturdays and Sundays. `period` is "to 18 Oct" or "from 19 Oct", for the reason given with Figure 2. On the days I used Claude, `wpm` is the words per message and `apm` the actions per message.
+
+```{r derive}
+d$date    <- as.Date(d$date)                                 # read the dates as dates
+d$weekend <- weekdays(d$date) %in% c("Saturday", "Sunday")   # TRUE at weekends
+d$period  <- ifelse(d$date >= as.Date("2026-10-19"), "from 19 Oct", "to 18 Oct")
+d$period  <- factor(d$period, levels = c("to 18 Oct", "from 19 Oct"))   # earlier first
+u <- d[d$messages > 0, ]          # keep only the days I used Claude
+u$wpm <- u$words / u$messages     # words per message on each day
+u$apm <- u$actions / u$messages   # actions per message on each day
+nrow(u)                           # days I used Claude
+sum(d$messages)                   # all my messages
+sum(d$weekend)                    # weekend days
+```
+
+# Methods and results:
+
+## Getting a feel for the data:
+
+```{r days, fig.height = 3.2, fig.cap = "Messages I sent to Claude each day, weekend days in red. Dashed line: 19 October, my first full day with Wispr Flow."}
+plot(d$date, d$messages, type = "h", lwd = 3,
+     col = ifelse(d$weekend, "red", "black"),            # weekends in red
+     xlab = "Date", ylab = "Messages that day")           # one line per day
+abline(v = as.Date("2026-10-19"), lty = 2)                # the switch to Wispr Flow
+text(as.Date("2026-10-19"), 75, "Wispr Flow", pos = 4)    # label the dashed line
+```
+
+Each vertical line is one day: the x axis is the date and the y axis the number of messages I sent that day, with weekend days in red. I used Claude on `r nrow(u)` of the `r nrow(d)` days, with a median of `r median(d$messages)` messages a day, but the days differ a great deal: the busiest had `r max(d$messages)` messages, and the `r sum(d$messages == 0)` days without any fall on `r paste(format(d$date[d$messages == 0], "%d %B"), collapse = ", ")`. The red weekend lines are as tall as the black ones, a first hint for Part 1.
+
+```{r traces, fig.height = 3.2, fig.cap = "Fillers and pauses in my messages each day. Dashed line: 19 October."}
+plot(d$date, d$traces, pch = 16,
+     xlab = "Date", ylab = "Fillers and pauses that day")  # one point per day
+abline(v = as.Date("2026-10-19"), lty = 2)                 # the switch to Wispr Flow
+text(as.Date("2026-10-19"), 230, "Wispr Flow", pos = 4)
+early <- d$date < as.Date("2026-10-19")            # the days before the switch
+100 * sum(d$traces[early]) / sum(d$words[early])   # traces per 100 words
+```
+
+Each point is one day: the x axis is the date and the y axis the number of fillers and pauses in that day's messages. Until 18 October my dictated messages reached Claude as raw transcripts, with about `r round(100 * sum(d$traces[early]) / sum(d$words[early]))` fillers and pauses for every 100 words. On 18 October I began dictating with Wispr Flow, a tool that tidies speech into written text; its own history shows my first dictation through it at 17:45 that day. From 19 October the traces all but vanish; only a few appear on some days in late November. I therefore split the table at 19 October, my first full day with Wispr Flow.
+
+```{r wpm, fig.height = 3.4, fig.cap = "Words per message on each day I used Claude, with the fitted normal curve. Dashed line: the mean."}
+hist(u$wpm, breaks = 12, freq = FALSE, main = "",
+     xlab = "Words per message that day", ylab = "Density")   # area of the bars = 1
+x <- 0:220                                                       # 0 to 220 words
+lines(x, dnorm(x, mean = mean(u$wpm), sd = sd(u$wpm)), lwd = 2)  # the normal curve
+abline(v = mean(u$wpm), lty = 2)                                 # the mean
+mean(u$wpm)                       # the estimated mean
+sd(u$wpm)                         # the estimated standard deviation
+sd(u$wpm) / sqrt(nrow(u))         # the standard error of the mean
+```
+
+The x axis is the average number of words in my messages on a day, and the y axis is density, so the bars have a total area of one, like the curve. The curve is the normal distribution with the mean and standard deviation of these `r nrow(u)` days. The fit is rough but fair: the days have a single peak, a little to the left of the curve's, and a few days of long messages stretch the right tail; only `r round(100 * pnorm(0, mean(u$wpm), sd(u$wpm)), 1)`% of the curve lies below zero words. My estimate of the mean for a day is `r sprintf("%.1f", mean(u$wpm))` ± `r sprintf("%.1f", sd(u$wpm) / sqrt(nrow(u)))` words per message, where `r sprintf("%.1f", sd(u$wpm) / sqrt(nrow(u)))` is the standard error, the estimated standard deviation divided by $\sqrt{n}$. With n = `r nrow(u)` days, above the rule of thumb of 30, the estimated standard deviation is accurate enough to use in the standard error.
+
+## Part 1: when I use Claude:
+
+### Do I take weekends off?:
+
+**The question:** Term work fills my weekdays, so I might keep weekends free of Claude, or I might use them to catch up. I count the days I used Claude and the days I did not, at weekends and on weekdays.
+
+```{r fisher-table}
+M <- table(weekend = d$weekend, used = d$messages > 0)   # count the days in each box
+M
+```
+
+I used Claude on `r M["FALSE", "TRUE"]` of `r sum(M["FALSE", ])` weekdays and on `r M["TRUE", "TRUE"]` of `r sum(M["TRUE", ])` weekend days.
+
+**The hypotheses:** In words, H~0~: the chance that I use Claude on a day is the same at weekends as on weekdays; H~1~: the chances differ. In symbols, H~0~: $\mathrm{Prob}(\mathrm{used} \mid \mathrm{weekend}) = \mathrm{Prob}(\mathrm{used} \mid \mathrm{weekday})$ and H~1~: $\mathrm{Prob}(\mathrm{used} \mid \mathrm{weekend}) \neq \mathrm{Prob}(\mathrm{used} \mid \mathrm{weekday})$.
+
+**The side:** Two-sided. I could argue either way, resting or catching up, and the side may not be chosen from the observations.
+
+**The test:** Fisher's exact test, because the table holds counts and two of them are small.
+
+```{r fisher}
+fisher.test(M)                    # two-sided unless told otherwise
+```
+
+**The p-value:** The p-value is the probability, if the null is true, of obtaining the observation or an observation more extreme. Given the marginal totals, "more extreme" means a table no more probable than mine. Here p = 1: my table is the most probable one that these margins allow, so every possible table counts as "more extreme".
+
+**Checking it by hand:** With the margins fixed, the `r sum(d$messages == 0)` days without Claude are like `r sum(d$messages == 0)` balls drawn from an urn of `r sum(d$weekend)` weekend days and `r sum(!d$weekend)` weekdays. If the null is true, the number of them that fall at weekends follows the hypergeometric distribution:
+
+```{r fisher-urn}
+probs <- dhyper(0:6, 18, 46, 6)   # 6 empty days from 18 weekend days and 46 weekdays
+names(probs) <- 0:6               # how many of the 6 fall at weekends
+round(probs, 3)
+sum(probs[probs <= probs["2"]])   # add up the outcomes no more probable than mine (2)
+```
+
+Two empty weekend days is the most probable outcome of all, so every outcome is at most as probable as mine and the p-value is 1, as `fisher.test()` said.
+
+**The verdict:** The p-value is not significant, so I fail to reject the null and can make no conclusion: the data give no evidence that weekends differ from weekdays. I used Claude on about 9 days in 10, whatever the day. With only `r sum(d$messages == 0)` days without Claude, though, the test could only have detected a large difference.
+
+**What if:** Had two more weekend days been days off, the conclusion would not change:
+
+```{r fisher-whatif}
+M2 <- M                           # a copy of my table
+M2["TRUE", ] <- c(4, 14)          # weekend row: 4 days without Claude, 14 with
+M2
+fisher.test(M2)$p.value
+```
+
+### Do my messages come at a steady rate, or in bursts?:
+
+**The question:** If I sent messages at a steady rate, the number in a day would follow a Poisson distribution: a day has many moments, each with a small chance that I send a message, like goals in a football match. If my work comes in bursts instead, the counts will be more spread out than a Poisson allows.
+
+**The hypotheses:** H~0~: the number of messages I send in a day follows a Poisson distribution, with $\lambda$ estimated by the mean, `r round(mean(d$messages), 1)`; H~1~: it does not.
+
+**The side:** The upper tail of the chi-square distribution, because the statistic only grows as the fit gets worse.
+
+**The test:** Pearson's chi-square test. I put the days into five groups by their number of messages, chosen so that each group expects between 11 and 15 of the `r nrow(d)` days, well above five.
+
+```{r poisson}
+lambda <- mean(d$messages)                     # lambda: my average messages per day
+observed <- c(sum(d$messages <= 22),           # days with 0 to 22 messages
+              sum(d$messages %in% 23:25),      # 23 to 25
+              sum(d$messages %in% 26:28),      # 26 to 28
+              sum(d$messages %in% 29:31),      # 29 to 31
+              sum(d$messages >= 32))           # 32 or more
+prob <- c(sum(dpois(0:22, lambda)),            # the chance of each group, if Poisson
+          sum(dpois(23:25, lambda)),
+          sum(dpois(26:28, lambda)),
+          sum(dpois(29:31, lambda)),
+          1 - sum(dpois(0:31, lambda)))
+expected <- 64 * prob                          # expected days in each group
+rbind(observed, expected = round(expected, 1))
+B <- sum((observed - expected)^2 / expected)   # Pearson's chi-square statistic
+B
+# df: 5 groups, less 1 for the total, less 1 for lambda
+pchisq(B, df = 5 - 1 - 1, lower.tail = FALSE)
+c(mean = mean(d$messages), variance = var(d$messages))   # equal for a Poisson
+dpois(0, lambda)                               # chance of a day with none, if Poisson
+```
+
+```{r poisson-plot, fig.height = 3.2, fig.cap = "Days in each group: observed (dark) and expected if my days were Poisson (light)."}
+barplot(rbind(observed, expected), beside = TRUE,
+        names.arg = c("0-22", "23-25", "26-28", "29-31", "32+"),
+        xlab = "Messages in the day", ylab = "Number of days",
+        legend.text = c("observed", "expected if Poisson"),
+        args.legend = list(x = "top", bty = "n"))
+```
+
+```{r poisson-curve, fig.height = 3.2, fig.cap = "Where my B lies. The curve is the chi-square distribution with 3 degrees of freedom, the values B takes if the null is true. Dashed line: the 5% cut-off. Red: my B."}
+xs <- seq(0, 55, by = 0.1)                                # values of B to draw
+plot(xs, dchisq(xs, df = 3), type = "l", lwd = 2,
+     xlab = "B, the badness of fit", ylab = "Density")    # B if the null is true
+cut5 <- qchisq(0.95, df = 3)                              # the 5% cut-off: 7.8
+tail5 <- xs[xs >= cut5]                                   # B values beyond the cut-off
+polygon(c(cut5, tail5, 55), c(0, dchisq(tail5, df = 3), 0),
+        col = "grey80", border = NA)                      # shade the worst 5% of fits
+lines(xs, dchisq(xs, df = 3), lwd = 2)                    # redraw the curve on top
+abline(v = cut5, lty = 2)
+text(cut5 + 1, 0.12, "the worst 5% of fits\nif the null is true", adj = 0)
+abline(v = B, col = "red", lwd = 2)                       # my B
+text(B, 0.2, paste("my B =", round(B, 1)), pos = 2, col = "red")
+```
+
+**The p-value:** Here "more extreme" means a larger B, a worse fit than mine: the area under the curve to the right of the red line. The p-value is about `r signif(pchisq(B, df = 3, lower.tail = FALSE), 1)`. If the null were true, B would exceed the dashed line, at `r round(qchisq(0.95, df = 3), 1)`, only one time in 20; mine is more than six times as far out.
+
+**The verdict:** The p-value is far below 5%, so I reject the null: my messages do not come at a steady rate. The bars show how. `r observed[1]` days had 22 messages or fewer (`r sum(d$messages == 0)` of them with none) and `r observed[5]` had more than 31, where a Poisson expects about `r round(expected[1])` and `r round(expected[5])`; the middle groups, where a steady rate puts most days, hold only `r sum(observed[2:4])` days against `r round(sum(expected[2:4]))` expected. The variance is `r round(var(d$messages))`, `r round(var(d$messages) / mean(d$messages))` times the mean, where a Poisson's variance equals its mean. At a steady rate of `r round(mean(d$messages), 1)` messages a day, a day with none would have a probability of about `r signif(dpois(0, mean(d$messages)), 1)`, roughly 3 in a million million, yet I had `r sum(d$messages == 0)`. I work in bursts: heavy days when a project is moving, and light days between.
+
+**What if:** The `r sum(d$messages == 0)` empty days might be days off rather than part of my rhythm. Leaving them out, the spread is still far too wide for a Poisson:
+
+```{r poisson-whatif}
+m <- d$messages[d$messages > 0]          # the days I used Claude
+c(mean = mean(m), variance = var(m))     # still far from equal
+```
+
+### Are my busiest days weekends?:
+
+**The question:** The bursts raise a further question: do my busiest days fall at weekends, when I might catch up? I call a day busy if it is in my busiest quarter, with more than `r quantile(d$messages, 0.75)` messages (the upper quartile), and use Bayes's theorem on the sets of days.
+
+```{r venn-counts}
+quantile(d$messages, 0.75)             # the upper quartile: 40 messages
+busy <- d$messages > 40                # TRUE on my busy days
+n         <- nrow(d)                   # all the days
+n_weekend <- sum(d$weekend)            # weekend days
+n_busy    <- sum(busy)                 # busy days
+n_both    <- sum(d$weekend & busy)     # days that are both
+c(days = n, weekend = n_weekend, busy = n_busy, both = n_both)
+```
+
+```{r venn, fig.height = 2.8, fig.cap = "The 64 days as sets: weekend days (black circle) and busy days (red circle), with the number of days in each region."}
+par(mar = c(0, 0, 0, 0))                                        # no margins
+plot(0, type = "n", xlim = c(0, 10), ylim = c(0, 6), asp = 1,
+     axes = FALSE, xlab = "", ylab = "")                         # an empty canvas
+rect(0, 0, 10, 6)                                               # all the days
+symbols(c(3.6, 6.4), c(3, 3), circles = c(2.4, 2.4), inches = FALSE,
+        add = TRUE, fg = c("black", "red"), lwd = 2)            # the two circles
+# the counts: weekend only, both, busy only
+text(c(2.4, 5, 7.6), 3, c(n_weekend - n_both, n_both, n_busy - n_both), cex = 1.4)
+text(c(2.2, 7.8), 5.75, c("weekend days", "busy days"), col = c("black", "red"))
+text(9.8, 0.4, paste(n - n_weekend - n_busy + n_both, "other days"), adj = 1)
+```
+
+The box is all `r nrow(d)` days. The black circle holds the `r n_weekend` weekend days and the red circle the `r n_busy` busy days; `r n_both` days are both.
+
+```{r venn-probs}
+(n_weekend + n_busy - n_both) / n                 # P(weekend or busy)
+p_busy <- (n_both + (n_busy - n_both)) / n        # P(busy), from its two parts
+(n_both / n_weekend) * (n_weekend / n) / p_busy   # Bayes: P(weekend | busy)
+n_weekend / n                                     # P(weekend), to compare
+```
+
+**What it shows:** By inclusion-exclusion, `r round(100 * (n_weekend + n_busy - n_both) / n)`% of my days were weekend days, busy days or both. By Bayes's theorem, $\mathrm{Prob}(\mathrm{weekend} \mid \mathrm{busy})$ = `r round(n_both / n_busy, 2)`, almost the same as $\mathrm{Prob}(\mathrm{weekend})$ = `r round(n_weekend / n, 2)`: knowing that a day was busy hardly changes the chance that it was a weekend. My bursts are not weekend catch-ups; they fall on any day of the week.
+
+## Part 2: how I talk to Claude, and what it does:
+
+### Did Wispr Flow change how much I say in a message?:
+
+**The question:** From 19 October Wispr Flow tidied my dictation (Figure 2). Taking out the fillers would shorten my messages, but easier dictation might lengthen them. I compare the words per message on the days I used Claude before and from 19 October.
+
+```{r welch-plot, fig.height = 3.2, fig.cap = "Words per message on each day I used Claude, before and from 19 October."}
+boxplot(wpm ~ period, data = u, xlab = "Period",
+        ylab = "Words per message that day")   # one box for each period
+tapply(u$wpm, u$period, summary)               # the numbers behind each box
+```
+
+The y axis is the average words per message on a day, with one box for each period. Each box covers the middle half of its days, and its thick line is the median. The two boxes overlap almost entirely.
+
+**The hypotheses:** In words, H~0~: the mean words per message is the same before and from 19 October; H~1~: the means differ. In symbols, H~0~: $\mu_{\mathrm{to\ 18\ Oct}} = \mu_{\mathrm{from\ 19\ Oct}}$ and H~1~: $\mu_{\mathrm{to\ 18\ Oct}} \neq \mu_{\mathrm{from\ 19\ Oct}}$.
+
+**The side:** Two-sided, because the change could go either way.
+
+**The test:** Welch's two-sample t test, R's default for two groups. The periods have different numbers of days, and I have no reason to expect the same spread in both. The test assumes that each period's mean is roughly normal. Each mean averages `r sum(u$period == "to 18 Oct")` or `r sum(u$period == "from 19 Oct")` days, and Figure 3 shows that the days themselves have a single peak and only a moderate right tail, so the assumption is reasonable.
+
+```{r welch}
+before <- u$wpm[u$period == "to 18 Oct"]     # days before 19 October
+after  <- u$wpm[u$period == "from 19 Oct"]   # days from 19 October
+length(before)
+length(after)
+t.test(after, before)                        # Welch's test, two-sided
+```
+
+```{r welch-curve, fig.height = 3.2, fig.cap = "Where my t lies. The curve is the t distribution that Welch's test uses. Red: my t (solid) and its mirror image (dashed); the area beyond them, on both sides, is the p-value."}
+tt <- t.test(after, before)                      # keep the test's results
+df_w <- tt$parameter                             # Welch's degrees of freedom: 47.4
+t_mine <- abs(tt$statistic)                      # the size of my t: 0.52
+ts <- seq(-4, 4, by = 0.01)                      # values of t to draw
+plot(ts, dt(ts, df_w), type = "l", lwd = 2,
+     xlab = "t, the gap between the means in standard errors",
+     ylab = "Density")                           # t if the null is true
+left  <- ts[ts <= -t_mine]                       # values beyond mine, on the left
+right <- ts[ts >=  t_mine]                       # and on the right
+polygon(c(-4, left, -t_mine), c(0, dt(left, df_w), 0), col = "pink", border = NA)
+polygon(c(t_mine, right, 4), c(0, dt(right, df_w), 0), col = "pink", border = NA)
+lines(ts, dt(ts, df_w), lwd = 2)                 # redraw the curve on top
+abline(v = c(-t_mine, t_mine), col = "red", lwd = 2, lty = c(1, 2))   # mine and its mirror
+text(-4, 0.37, paste("shaded:", round(tt$p.value, 2), "of the area"), adj = 0)
+```
+
+**The p-value:** Here "more extreme" means a difference in mean words per message at least as far from zero as mine, in either direction: in the figure, the area beyond the two red lines. The p-value is `r round(t.test(after, before)$p.value, 2)`: my t, `r round(tt$statistic, 2)`, sits near the middle of the curve, where values are common if the null is true.
+
+**The verdict:** The p-value is not significant, so I fail to reject the null and can make no conclusion. The mean fell by about `r round(mean(before) - mean(after))` words, from `r sprintf("%.1f", mean(before))` to `r sprintf("%.1f", mean(after))`. For scale, a message held `r round(sum(d$traces[early]) / sum(d$messages[early]), 1)` fillers and pauses on average before 19 October. But the days differ far more than five words (a standard deviation of `r round(sd(u$wpm))` words), so the data cannot tell this drop from chance, let alone say what caused it. Showing a change this small would need many more days.
+
+**What if:** Leaving out the day with the longest messages, the conclusion is the same:
+
+```{r welch-whatif}
+after2 <- after[after < max(after)]   # the longest-message day is from 19 October
+t.test(after2, before)$p.value
+```
+
+### On days my messages are longer, does Claude do more for each one?:
+
+**The question:** A long message is often a full brief for a task, which would set Claude working. A long message may also answer Claude's questions in advance, so that it explores less. I fit a straight line to the actions per message against the words per message, over the `r nrow(u)` days I used Claude.
+
+```{r reg-plot, fig.height = 4, fig.cap = "Actions per message against words per message, one point per day. Solid line: fitted to all 58 days. Dashed line: fitted without 5 October (red)."}
+fit  <- lm(apm ~ wpm, data = u)                      # the line through all days
+u2   <- u[u$date != as.Date("2026-10-05"), ]         # every day except 5 October
+fit2 <- lm(apm ~ wpm, data = u2)                     # the line without 5 October
+plot(apm ~ wpm, data = u, pch = 16,
+     xlab = "Words per message that day",
+     ylab = "Actions per message that day")          # one point per day
+abline(fit, lwd = 2)                                 # all days
+abline(fit2, lwd = 2, lty = 2)                       # without 5 October
+odd <- u[u$date == as.Date("2026-10-05"), ]          # 5 October
+points(odd$wpm, odd$apm, pch = 16, col = "red")      # mark it in red
+text(odd$wpm, odd$apm, "5 October", pos = 2, col = "red")
+legend("topleft", c("all days", "without 5 October"),
+       lty = c(1, 2), lwd = 2, bty = "n")
+```
+
+Each point is one day: the x axis is the day's words per message and the y axis its actions per message. The points drift upwards, and one day sits far above the rest: on 5 October I sent a single message of `r odd$words` words, and Claude took `r odd$actions` actions in reply.
+
+**The hypotheses:** In words, H~0~: Claude's actions per message do not depend on my words per message; H~1~: they do. In symbols, for the line $\mathrm{apm} = \alpha + \beta \times \mathrm{wpm}$, H~0~: $\beta = 0$ and H~1~: $\beta \neq 0$.
+
+**The side:** Two-sided, for the two reasons in the question.
+
+```{r reg}
+summary(fit)                          # the slope, its standard error and its p-value
+cor(u$wpm, u$apm)                     # the correlation
+coef(fit)[1] + coef(fit)[2] * 100     # the prediction at 100 words per message
+```
+
+**The p-value:** Here "more extreme" means a slope at least as far from zero as mine, in either direction. The p-value for the slope is `r signif(summary(fit)$coefficients[2, 4], 2)`.
+
+**The verdict:** The p-value is below 5%, so I reject the null: on days my messages are longer, Claude does more for each one. The fitted line is $\widehat{\mathrm{apm}} = `r round(coef(fit)[1], 1)` + `r round(coef(fit)[2], 2)` \times \mathrm{wpm}$, so 10 more words in an average message go with about `r round(10 * coef(fit)[2], 1)` more actions. For a day whose messages average 100 words, the line predicts about `r round(coef(fit)[1] + coef(fit)[2] * 100)` actions per message. The correlation is `r round(cor(u$wpm, u$apm), 2)`, and the words explain about a fifth of the variation between days ($R^2$ = `r round(summary(fit)$r.squared, 2)`). The intercept, `r round(coef(fit)[1], 1)`, would be the actions after a message of no words, which makes no sense: my days run from `r round(min(u$wpm))` to `r round(max(u$wpm))` words per message, and the line should not be used outside that range.
+
+**Checking the four regression syndromes:**
+
+```{r reg-resid, fig.height = 3.2, fig.cap = "Residuals in date order (left) and their histogram (right)."}
+par(mfrow = c(1, 2))                                    # two plots side by side
+plot(residuals(fit), xlab = "Day (in date order)", ylab = "Residual")
+hist(residuals(fit), main = "", xlab = "Residual", ylab = "Number of days")
+```
+
+- **A curve:** None. The points in Figure 9 rise along a straight line rather than a bend, and the residuals show no bend either.
+- **A pattern over time:** None. In date order (left) the residuals wander evenly about zero.
+- **Two humps:** None. The histogram (right) has a single hump; the one residual far out is 5 October, the single message.
+- **A funnel:** A mild one. The scatter in Figure 9 widens a little as the words per message grow, so the line fits days of short messages more closely than days of long ones.
+
+**What if:** Leaving out that one day, the slope halves but stays clearly above zero: the dashed line in Figure 9.
+
+```{r reg-whatif}
+summary(fit2)$coefficients          # the line without 5 October
+```
+
+**In plain words:** On days when I write longer messages, Claude takes more actions for each of them, by about `r round(10 * coef(fit2)[2], 1)` to `r round(10 * coef(fit)[2], 1)` actions for every 10 extra words (`r round(10 * coef(fit)[2], 1)` with every day, `r round(10 * coef(fit2)[2], 1)` without 5 October). This is an association, not proof that longer messages cause more work: on days when I start a large job, I may both write a longer brief and get more actions back.
+
+## Part 3: what I now believe about my weekends:
+
+Part 1 asked whether I use Claude on weekend days. A day counts as used whether I sent one message or seventy, so here I ask what share of my messages I send at weekends, first as a test and then as a belief that the data update.
+
+### Do weekends get their share of my messages?:
+
+**The question:** `r sum(d$weekend)` of the `r nrow(d)` days are Saturdays or Sundays, so if a message were equally likely on any day, `r sum(d$weekend)`/`r nrow(d)` = `r round(100 * mean(d$weekend), 1)`% of my messages would fall at weekends.
+
+```{r binom-table}
+a  <- sum(d$messages[d$weekend])    # messages sent at weekends
+b  <- sum(d$messages[!d$weekend])   # messages sent on weekdays
+p0 <- 18 / 64                       # the weekends' share of the 64 days
+c(weekend = a, weekday = b, share = a / (a + b))
+```
+
+**The hypotheses:** In words, H~0~: a message is as likely to be sent at a weekend as the weekends' share of the days; H~1~: it is not. In symbols, H~0~: $p = 18/64$ and H~1~: $p \neq 18/64$, where $p$ is the probability that a message is sent at a weekend.
+
+**The side:** Two-sided, for the same reasons as in Part 1.
+
+```{r binom}
+binom.test(a, a + b, p = p0)        # the exact binomial test, two-sided
+```
+
+```{r binom-plot, fig.height = 3.2, fig.cap = "The weekend count if the null is true: Bin(1705, 18/64). Red line: my 490 weekend messages."}
+k <- 400:560                                          # possible weekend counts
+plot(k, dbinom(k, a + b, p0), type = "h",
+     xlab = "Weekend messages out of 1,705, if the null is true",
+     ylab = "Probability")                            # the chance of each count
+abline(v = a, col = "red", lwd = 2)                   # my count
+text(a, 0.02, "my 490", pos = 4, col = "red")
+```
+
+**The p-value:** Here "more extreme" means a weekend count no more probable than mine, if the null is true: in the figure, every spike no taller than the one at my count, on either side. The p-value is `r round(binom.test(a, a + b, p = p0)$p.value, 2)`. I check it three ways, by the formula, by R's test and by imagining 100,000 terms like mine in which the null is true:
+
+```{r binom-three-ways}
+pr <- dbinom(0:(a + b), a + b, p0)            # the chance of every count
+sum(pr[pr <= dbinom(a, a + b, p0)])           # 1. formula: add the less likely
+binom.test(a, a + b, p = p0)$p.value          # 2. R's test
+set.seed(1)                                   # so it can be repeated
+x <- rbinom(1e5, a + b, p0)                   # 3. 100,000 imaginary terms
+mean(dbinom(x, a + b, p0) <= dbinom(a, a + b, p0))   # share as unlikely as mine
+```
+
+**The verdict:** The p-value is not significant, so I fail to reject the null and can make no conclusion. If the null were true I would expect about `r round((a + b) * p0)` weekend messages, and I sent `r a`. My weekends held `r round(100 * a / (a + b), 1)`% of my messages, close to their `r round(100 * p0, 1)`% share of the days.
+
+### Updating the belief I wrote down in October:
+
+**The prior:** On 22 October, before I had counted any weekend messages, I wrote down my belief about $p$: probably about 30%, but I was not very sure. I expressed this as the beta distribution Beta(3, 7), whose mean is 0.3 and which carries the weight of about 10 messages.
+
+**The posterior:** Each weekend message adds one to $\alpha$ and each weekday message adds one to $\beta$, so the posterior is Beta(3 + `r a`, 7 + `r b`). Besides the means, I report $\mathrm{Prob}(p > 18/64)$, the probability that I send more than the weekends' share of my messages, before and after the data.
+
+```{r bayes, fig.height = 3.4, fig.cap = "My belief about p, the probability that a message is sent at a weekend: prior (black) and posterior (red). Dashed line: 18/64, the weekends' share of the days."}
+p <- seq(0, 0.6, by = 0.001)                             # values of p to draw
+plot(p, dbeta(p, 3 + a, 7 + b), type = "l", col = "red", lwd = 2,
+     xlab = "p, the probability that a message is sent at a weekend",
+     ylab = "Density")                                    # the posterior
+lines(p, dbeta(p, 3, 7), lwd = 2)                         # the prior
+abline(v = p0, lty = 2)                                   # 18/64
+legend("topright", c("prior, Beta(3, 7)", "posterior"),
+       col = c("black", "red"), lwd = 2, bty = "n")
+3 / 10                                       # the prior mean
+(3 + a) / (10 + a + b)                       # the posterior mean
+pbeta(p0, 3, 7, lower.tail = FALSE)          # Prob(p > 18/64) before the data
+pbeta(p0, 3 + a, 7 + b, lower.tail = FALSE)  # Prob(p > 18/64) after the data
+```
+
+**What the data did:** The small prior is overwhelmed by the data: the wide black curve has become a narrow red peak at `r round((3 + a) / (10 + a + b), 3)`, close to my October guess of 0.3. Before the data I gave about even odds (`r round(pbeta(p0, 3, 7, lower.tail = FALSE), 2)`) that I send more than the weekends' share of my messages; after them the probability is `r round(pbeta(p0, 3 + a, 7 + b, lower.tail = FALSE), 2)`, a lean, not a certainty, and if anything too confident, for the reason given in the limits.
+
+**What if:** A very different prior, a guess of 10% with the same weight, Beta(1, 9), gives almost the same posterior mean:
+
+```{r bayes-whatif}
+(1 + a) / (10 + a + b)              # the posterior mean from a Beta(1, 9) prior
+```
+
+# Conclusions:
+
+**What the analyses say together:** Claude is part of almost every day of my term, weekends included: I used it on `r nrow(u)` of `r nrow(d)` days, and weekends hold their share of both the days and the messages. How much I use it, though, swings far more than a steady rate allows: my work comes in bursts. When Wispr Flow began tidying my dictation, the length of my messages did not change measurably. What goes with more work from Claude is how much I say: on days of longer messages, Claude takes more actions for each one.
+
+**What surprised me:** How uneven my days are. I had thought of Claude as a steady companion through the term, but a steady rate would make an empty day all but impossible, and I had six, alongside days of more than 70 messages. I also expected Wispr Flow, which changed how my words reach Claude, to change how many words I use; my data show no such change.
+
+**The limits:**
+
+- **Days are not independent:** A project runs over several days, so busy days come in runs. The tests treat each day as independent, so their p-values are smaller than they should be.
+- **The 19 October split is a period, not an experiment:** Other things changed after that date as well, such as the projects I was working on.
+- **An association, not a cause:** The regression shows that longer messages go with more actions, not that they cause them, and the average over a day with few messages is unstable, as 5 October shows.
+- **Messages within a day are not independent either:** The binomial test and the posterior treat `r format(a + b, big.mark = ",")` messages as more information than they really hold, so the red curve is narrower than it should be.
+- **What is counted:** A helper agent that Claude starts counts as one action, however much it did; only Claude Code is in the logs, not other AI tools; and leaving out this portfolio's own sessions thins seven days slightly.
+
+**What I take from it:** Two ideas from this course changed how I read my own record. A p-value above 5% means no conclusion, not no difference: the drop of five words per message after 19 October may be real, but my data cannot show it. And a prior is a belief that data can overwhelm: `r format(a + b, big.mark = ",")` messages outweighed my 10 imaginary ones, so my October guess matters far less than what I recorded.
