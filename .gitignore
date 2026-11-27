@@ -1,0 +1,13 @@
+# R and RStudio
+.Rhistory
+.RData
+.Ruserdata
+.Rproj.user/
+# left over from knitting
+*.log
+*.aux
+portfolio/*_files/
+# temporary files
+scratch/
+# Office lock files
+~$*
