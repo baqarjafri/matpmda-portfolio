@@ -85,31 +85,55 @@ sum(d$weekend)                    # weekend days
 
 # Methods and results:
 
-## Getting a feel for the data:
+## A first look at the data:
 
-```{r days, fig.height = 3.2, fig.cap = "Messages I sent to Claude each day, weekend days in red. Dashed line: 19 October, my first full day with Wispr Flow."}
+### Plots and a normal fit: what does a typical day look like?
+
+**Key questions:**
+
+1. How many messages do I send in a day, and how much does that vary?
+2. Did my fillers and pauses change when I began using Wispr Flow?
+3. Are my words per message roughly normal, and what is their mean?
+
+**The data:** `messages` and `traces` (my fillers and pauses) on all `r nrow(d)` days, and `wpm` on the `r nrow(u)` days I used Claude. The figures share these colours:
+
+```{r colours}
+blue      <- "#2a78d6"   # weekdays, and the days in general
+orange    <- "#eb6834"   # weekend days
+grey      <- "#8a8984"   # up to 18 October, and what I compare with
+green     <- "#008300"   # from 19 October, with Wispr Flow
+purple    <- "#6250d6"   # busy days
+red       <- "#e34948"   # my result, marked on a test's picture
+pink      <- "#f4a6a5"   # results as extreme as mine, or more
+lightblue <- "#9ec5f4"   # bars and shaded areas
+```
+
+```{r days, fig.height = 3.2, fig.cap = "Messages I sent to Claude each day: weekdays in blue, weekend days in orange. Dashed line: 19 October, my first full day with Wispr Flow."}
 plot(d$date, d$messages, type = "h", lwd = 3,
-     col = ifelse(d$weekend, "red", "black"),            # weekends in red
+     col = ifelse(d$weekend, orange, blue),               # weekends orange
      xlab = "Date", ylab = "Messages that day")           # one line per day
 abline(v = as.Date("2026-10-19"), lty = 2)                # the switch to Wispr Flow
 text(as.Date("2026-10-19"), 75, "Wispr Flow", pos = 4)    # label the dashed line
+legend("topleft", c("weekday", "weekend"), col = c(blue, orange), lwd = 3, bty = "n")
 ```
 
-Each vertical line is one day: the x axis is the date and the y axis the number of messages I sent that day, with weekend days in red. I used Claude on `r nrow(u)` of the `r nrow(d)` days, with a median of `r median(d$messages)` messages a day, but the days differ a great deal: the busiest had `r max(d$messages)` messages, and the `r sum(d$messages == 0)` days without any fall on `r paste(format(d$date[d$messages == 0], "%d %B"), collapse = ", ")`. The red weekend lines are as tall as the black ones, a first hint for Part 1.
+Each vertical line is one day: the x axis is the date, and the y axis is the number of messages I sent that day. I sent none on `r knitr::combine_words(format(d$date[d$messages == 0], "%d %B"), oxford_comma = FALSE)`. The orange weekend lines are as tall as the blue weekday lines, a first hint for Part 1, which asks whether I take weekends off.
 
-```{r traces, fig.height = 3.2, fig.cap = "Fillers and pauses in my messages each day. Dashed line: 19 October."}
+```{r traces, fig.height = 3.2, fig.cap = "Fillers and pauses in my messages each day: grey up to 18 October, green from 19 October. Dashed line: 19 October."}
 plot(d$date, d$traces, pch = 16,
+     col = ifelse(d$period == "to 18 Oct", grey, green),   # the two periods
      xlab = "Date", ylab = "Fillers and pauses that day")  # one point per day
 abline(v = as.Date("2026-10-19"), lty = 2)                 # the switch to Wispr Flow
 text(as.Date("2026-10-19"), 230, "Wispr Flow", pos = 4)
+legend("topright", c("to 18 Oct", "from 19 Oct"), col = c(grey, green), pch = 16, bty = "n")
 early <- d$date < as.Date("2026-10-19")            # the days before the switch
 100 * sum(d$traces[early]) / sum(d$words[early])   # traces per 100 words
 ```
 
-Each point is one day: the x axis is the date and the y axis the number of fillers and pauses in that day's messages. Until 18 October my dictated messages reached Claude as raw transcripts, with about `r round(100 * sum(d$traces[early]) / sum(d$words[early]))` fillers and pauses for every 100 words. On 18 October I began dictating with Wispr Flow, a tool that tidies speech into written text; its own history shows my first dictation through it at 17:45 that day. From 19 October the traces all but vanish; only a few appear on some days in late November. I therefore split the table at 19 October, my first full day with Wispr Flow.
+Each point is one day: the x axis is the date, and the y axis is the number of fillers and pauses in that day's messages. Until 18 October, my dictated messages reached Claude as raw transcripts. On 18 October I began dictating with Wispr Flow; its history shows my first dictation at 17:45 that day. From 19 October the fillers and pauses almost vanish; only a few appear, on some days in late November.
 
-```{r wpm, fig.height = 3.4, fig.cap = "Words per message on each day I used Claude, with the fitted normal curve. Dashed line: the mean."}
-hist(u$wpm, breaks = 12, freq = FALSE, main = "",
+```{r wpm, fig.height = 3.4, fig.cap = "Words per message on each day I used Claude (blue bars), with the fitted normal curve (black). Dashed line: the mean."}
+hist(u$wpm, breaks = 12, freq = FALSE, main = "", col = lightblue, border = "white",
      xlab = "Words per message that day", ylab = "Density")   # area of the bars = 1
 x <- 0:220                                                       # 0 to 220 words
 lines(x, dnorm(x, mean = mean(u$wpm), sd = sd(u$wpm)), lwd = 2)  # the normal curve
@@ -119,7 +143,13 @@ sd(u$wpm)                         # the estimated standard deviation
 sd(u$wpm) / sqrt(nrow(u))         # the standard error of the mean
 ```
 
-The x axis is the average number of words in my messages on a day, and the y axis is density, so the bars have a total area of one, like the curve. The curve is the normal distribution with the mean and standard deviation of these `r nrow(u)` days. The fit is rough but fair: the days have a single peak, a little to the left of the curve's, and a few days of long messages stretch the right tail; only `r round(100 * pnorm(0, mean(u$wpm), sd(u$wpm)), 1)`% of the curve lies below zero words. My estimate of the mean for a day is `r sprintf("%.1f", mean(u$wpm))` ± `r sprintf("%.1f", sd(u$wpm) / sqrt(nrow(u)))` words per message, where `r sprintf("%.1f", sd(u$wpm) / sqrt(nrow(u)))` is the standard error, the estimated standard deviation divided by $\sqrt{n}$. With n = `r nrow(u)` days, above the rule of thumb of 30, the estimated standard deviation is accurate enough to use in the standard error.
+The x axis is the average number of words per message on a day, and the y axis is density, so the bars have a total area of one, like the curve. The curve is the normal distribution with the same mean and standard deviation as these `r nrow(u)` days. The fit is rough but fair: the days have a single peak, slightly left of the curve's peak, and a few days of long messages stretch the right tail. Only `r round(100 * pnorm(0, mean(u$wpm), sd(u$wpm)), 1)`% of the curve lies below zero words. The standard error is the estimated standard deviation divided by $\sqrt{n}$. With n = `r nrow(u)` days, more than the 30 the rule of thumb asks for, the estimated standard deviation is accurate enough to use.
+
+**Answers:**
+
+1. **How many messages do I send in a day, and how much does that vary?** A median of `r median(d$messages)`, but anywhere from none to `r max(d$messages)`. My days differ a great deal.
+2. **Did my fillers and pauses change when I began using Wispr Flow?** Yes. Until 18 October my messages held about `r round(100 * sum(d$traces[early]) / sum(d$words[early]))` fillers and pauses per 100 words; from 19 October, almost none. So I split the days into two periods at 19 October, my first full day with Wispr Flow.
+3. **Are my words per message roughly normal, and what is their mean?** Roughly normal, with one peak and a moderate right tail. The mean is `r sprintf("%.1f", mean(u$wpm))` ± `r sprintf("%.1f", sd(u$wpm) / sqrt(nrow(u)))` words per message (mean ± one standard error).
 
 ## Part 1: when I use Claude:
 
