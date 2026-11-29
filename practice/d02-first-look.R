@@ -6,11 +6,11 @@
 d <- read.table("portfolio/days.txt", header = TRUE, sep = "\t")
 d$date    <- as.Date(d$date)
 d$weekend <- weekdays(d$date) %in% c("Saturday", "Sunday")
-d$period  <- ifelse(d$date >= as.Date("2026-10-19"), "from 19 Oct", "to 18 Oct")
-d$period  <- factor(d$period, levels = c("to 18 Oct", "from 19 Oct"))
+d$period  <- ifelse(d$date >= as.Date("2026-10-19"), "with Wispr Flow", "before Wispr Flow")
+d$period  <- factor(d$period, levels = c("before Wispr Flow", "with Wispr Flow"))
 u <- d[d$messages > 0, ]
-u$wpm <- u$words / u$messages
-u$apm <- u$actions / u$messages
+u$wpm <- round(u$words / u$messages)
+u$apm <- round(u$actions / u$messages)
 
 # Extra, not in the portfolio: the PDF's slim margins, which the Rmd's hidden set-up chunk
 # applies before every chunk (room for the axis labels, little empty space above).
@@ -76,7 +76,7 @@ d$date[d$messages == 0]     # the six days without messages
 # One solid dot (pch = 16) per day: date along the bottom, fillers and pauses up the side;
 # col makes the days up to 18 October grey and the days from 19 October green.
 plot(d$date, d$traces, pch = 16,
-     col = ifelse(d$period == "to 18 Oct", grey, green),   # the two periods
+     col = ifelse(d$period == "before Wispr Flow", grey, green),   # the two periods
      xlab = "Date", ylab = "Fillers and pauses that day")  # one point per day
 
 # The same dashed line at 19 October.
@@ -85,8 +85,10 @@ abline(v = as.Date("2026-10-19"), lty = 2)                 # the switch to Wispr
 # The same label, at a height of 230.
 text(as.Date("2026-10-19"), 230, "Wispr Flow", pos = 4)
 
-# A key in the top right corner: grey dots up to 18 October, green dots from 19 October.
-legend("topright", c("to 18 Oct", "from 19 Oct"), col = c(grey, green), pch = 16, bty = "n")
+# A key on the right, halfway up, clear of the Wispr Flow label: grey dots before Wispr Flow,
+# green dots with it.
+legend("right", c("before Wispr Flow", "with Wispr Flow"),
+       col = c(grey, green), pch = 16, bty = "n")
 
 # TRUE for the 25 days before 19 October, FALSE for the rest.
 early <- d$date < as.Date("2026-10-19")            # the days before the switch
@@ -111,13 +113,13 @@ lines(x, dnorm(x, mean = mean(u$wpm), sd = sd(u$wpm)), lwd = 2)  # the normal cu
 # A dashed line at the mean.
 abline(v = mean(u$wpm), lty = 2)                                 # the mean
 
-# Expect 93.28577.
+# Expect 93.24138.
 mean(u$wpm)                       # the estimated mean
 
-# Expect 38.02658.
+# Expect 37.98167.
 sd(u$wpm)                         # the estimated standard deviation
 
-# The sd divided by the square root of 58: expect 4.993135. The estimate is 93.3 plus or minus 5.0.
+# The sd divided by the square root of 58: expect 4.987238. The estimate is 93.2 plus or minus 5.0.
 sd(u$wpm) / sqrt(nrow(u))         # the standard error of the mean
 
 # ---- Extra, not in the portfolio: another number in the write-up ----

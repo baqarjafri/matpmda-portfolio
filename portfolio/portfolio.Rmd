@@ -43,29 +43,34 @@ nrow(d)                                                   # how many days
 
 Each row is one day. The first row reads: on 24 September I sent Claude `r d$messages[1]` messages with `r format(d$words[1], big.mark = ",")` words in total, Claude took `r d$actions[1]` actions in reply, and my messages held `r d$traces[1]` fillers and pauses.
 
-\needspace{10\baselineskip}
+\needspace{14\baselineskip}
 
-| Column | What it records |
-|---|---|
-| `date` | The day, UK time |
-| `messages` | Messages I sent to Claude that day, in either app |
-| `words` | Words I typed or spoke in those messages, not counting pasted text or code |
-| `actions` | Actions Claude took in reply, each counted once: running a command, reading or editing a file, searching the web |
-| `traces` | Fillers (um, uh, erm) and mid-sentence pauses ("word... word") in my words |
+| Column | From | What it records |
+|------------|----------|------------------------------------------------------------|
+| `date` | days.txt | The day, UK time |
+| `messages` | days.txt | Messages I sent to Claude that day, in either app |
+| `words` | days.txt | Words I typed or spoke in those messages, not counting pasted text or code |
+| `actions` | days.txt | Actions Claude took in reply, each counted once: running a command, reading or editing a file, searching the web |
+| `traces` | days.txt | Fillers (um, uh, erm) and mid-sentence pauses ("word... word") in my words |
+| `weekend` | R | TRUE on Saturdays and Sundays |
+| `period` | R | "before Wispr Flow" up to 18 October, "with Wispr Flow" from 19 October |
+| `wpm` | R | My words per message that day, rounded to a whole number |
+| `apm` | R | Claude's actions per message that day, rounded to a whole number |
 
-R works out four more columns. `weekend` is TRUE on Saturdays and Sundays. `period` is "to 18 Oct" or "from 19 Oct". I began dictating with Wispr Flow, a tool that turns my speech into tidy written text, on the evening of 18 October, so 19 October was my first full day with it. On the `r sum(d$messages > 0)` days I used Claude, `wpm` is my words per message and `apm` is Claude's actions per message.
+I began dictating with Wispr Flow, a tool that turns my speech into tidy written text, on the evening of 18 October, so 19 October was my first full day with it. `wpm` and `apm` exist only on the `r sum(d$messages > 0)` days I used Claude.
 
 ```{r derive}
 d$date    <- as.Date(d$date)                                 # read the dates as dates
 d$weekend <- weekdays(d$date) %in% c("Saturday", "Sunday")   # TRUE at weekends
-d$period  <- ifelse(d$date >= as.Date("2026-10-19"), "from 19 Oct", "to 18 Oct")
-d$period  <- factor(d$period, levels = c("to 18 Oct", "from 19 Oct"))   # earlier first
-u <- d[d$messages > 0, ]          # keep only the days I used Claude
-u$wpm <- u$words / u$messages     # words per message on each day
-u$apm <- u$actions / u$messages   # actions per message on each day
-nrow(u)                           # days I used Claude
-sum(d$messages)                   # all my messages
-sum(d$weekend)                    # weekend days
+d$period  <- ifelse(d$date >= as.Date("2026-10-19"), "with Wispr Flow", "before Wispr Flow")
+d$period  <- factor(d$period, levels = c("before Wispr Flow", "with Wispr Flow"))
+u <- d[d$messages > 0, ]                  # keep only the days I used Claude
+u$wpm <- round(u$words / u$messages)      # words per message, to a whole number
+u$apm <- round(u$actions / u$messages)    # actions per message, to a whole number
+nrow(u)                                   # days I used Claude
+sum(d$messages)                           # all my messages
+sum(d$weekend)                            # weekend days
+head(u)                                   # the first six days used, all nine columns
 ```
 
 \needspace{16\baselineskip}
@@ -121,11 +126,12 @@ Each vertical line is one day: the x axis is the date, and the y axis is the num
 
 ```{r traces, fig.height = 3.2, fig.cap = "Fillers and pauses in my messages each day: grey up to 18 October, green from 19 October. Dashed line: 19 October."}
 plot(d$date, d$traces, pch = 16,
-     col = ifelse(d$period == "to 18 Oct", grey, green),   # the two periods
+     col = ifelse(d$period == "before Wispr Flow", grey, green),   # the two periods
      xlab = "Date", ylab = "Fillers and pauses that day")  # one point per day
 abline(v = as.Date("2026-10-19"), lty = 2)                 # the switch to Wispr Flow
 text(as.Date("2026-10-19"), 230, "Wispr Flow", pos = 4)
-legend("topright", c("to 18 Oct", "from 19 Oct"), col = c(grey, green), pch = 16, bty = "n")
+legend("right", c("before Wispr Flow", "with Wispr Flow"),
+       col = c(grey, green), pch = 16, bty = "n")
 early <- d$date < as.Date("2026-10-19")            # the days before the switch
 100 * sum(d$traces[early]) / sum(d$words[early])   # traces per 100 words
 ```
@@ -331,15 +337,15 @@ tapply(u$wpm, u$period, summary)               # the numbers behind each box
 
 The y axis is the average words per message on a day, with one box for each period. Each box covers the middle half of its days, and its thick line is the median. The two boxes overlap almost entirely.
 
-**The hypotheses:** In words, H~0~: the mean words per message is the same before and from 19 October; H~1~: the means differ. In symbols, H~0~: $\mu_{\mathrm{to\ 18\ Oct}} = \mu_{\mathrm{from\ 19\ Oct}}$ and H~1~: $\mu_{\mathrm{to\ 18\ Oct}} \neq \mu_{\mathrm{from\ 19\ Oct}}$.
+**The hypotheses:** In words, H~0~: the mean words per message is the same before and from 19 October; H~1~: the means differ. In symbols, H~0~: $\mu_{\mathrm{before}} = \mu_{\mathrm{with}}$ and H~1~: $\mu_{\mathrm{before}} \neq \mu_{\mathrm{with}}$.
 
 **The side:** Two-sided, because the change could go either way.
 
-**The test:** Welch's two-sample t test, R's default for two groups. The periods have different numbers of days, and I have no reason to expect the same spread in both. The test assumes that each period's mean is roughly normal. Each mean averages `r sum(u$period == "to 18 Oct")` or `r sum(u$period == "from 19 Oct")` days, and Figure 4 shows that the days themselves have a single peak and only a moderate right tail, so the assumption is reasonable.
+**The test:** Welch's two-sample t test, R's default for two groups. The periods have different numbers of days, and I have no reason to expect the same spread in both. The test assumes that each period's mean is roughly normal. Each mean averages `r sum(u$period == "before Wispr Flow")` or `r sum(u$period == "with Wispr Flow")` days, and Figure 4 shows that the days themselves have a single peak and only a moderate right tail, so the assumption is reasonable.
 
 ```{r welch}
-before <- u$wpm[u$period == "to 18 Oct"]     # days before 19 October
-after  <- u$wpm[u$period == "from 19 Oct"]   # days from 19 October
+before <- u$wpm[u$period == "before Wispr Flow"]     # days before 19 October
+after  <- u$wpm[u$period == "with Wispr Flow"]   # days from 19 October
 length(before)
 length(after)
 t.test(after, before)                        # Welch's test, two-sided
@@ -347,8 +353,8 @@ t.test(after, before)                        # Welch's test, two-sided
 
 ```{r welch-curve, fig.height = 3.2, fig.cap = "Where my t lies. The curve is the t distribution that Welch's test uses. Red: my t (solid) and its mirror image (dashed); the area beyond them, on both sides, is the p-value."}
 tt <- t.test(after, before)                      # keep the test's results
-df_w <- tt$parameter                             # Welch's degrees of freedom: 47.4
-t_mine <- abs(tt$statistic)                      # the size of my t: 0.52
+df_w <- tt$parameter                             # Welch's degrees of freedom: 47.5
+t_mine <- abs(tt$statistic)                      # the size of my t: 0.53
 ts <- seq(-4, 4, by = 0.01)                      # values of t to draw
 plot(ts, dt(ts, df_w), type = "l", lwd = 2,
      xlab = "t, the gap between the means in standard errors",

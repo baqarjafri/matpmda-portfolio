@@ -36,40 +36,45 @@ d$date    <- as.Date(d$date)                                 # read the dates as
 # The names come in the computer's language, so this expects an English system.
 d$weekend <- weekdays(d$date) %in% c("Saturday", "Sunday")   # TRUE at weekends
 
-# "from 19 Oct" on or after 19 October, "to 18 Oct" before: plain text for now.
-d$period  <- ifelse(d$date >= as.Date("2026-10-19"), "from 19 Oct", "to 18 Oct")
+# "with Wispr Flow" on or after 19 October, "before Wispr Flow" before it: plain text for now.
+d$period  <- ifelse(d$date >= as.Date("2026-10-19"), "with Wispr Flow", "before Wispr Flow")
 
-# Make period a category, with "to 18 Oct" first so plots and tables read in time order.
-d$period  <- factor(d$period, levels = c("to 18 Oct", "from 19 Oct"))   # earlier first
+# Make period a category, with "before Wispr Flow" first so plots and tables read in time order.
+d$period  <- factor(d$period, levels = c("before Wispr Flow", "with Wispr Flow"))
 
 # Keep the rows with at least one message, all columns: the 58 days I used Claude.
-u <- d[d$messages > 0, ]          # keep only the days I used Claude
+u <- d[d$messages > 0, ]                  # keep only the days I used Claude
 
-# Words per message for each of those days.
-u$wpm <- u$words / u$messages     # words per message on each day
+# Words per message for each of those days; round() gives the nearest whole number.
+u$wpm <- round(u$words / u$messages)      # words per message, to a whole number
 
-# Actions per message for each of those days.
-u$apm <- u$actions / u$messages   # actions per message on each day
+# Actions per message for each of those days, also to the nearest whole number.
+u$apm <- round(u$actions / u$messages)    # actions per message, to a whole number
 
 # Expect 58 days used.
-nrow(u)                           # days I used Claude
+nrow(u)                                   # days I used Claude
 
 # Expect 1705 messages.
-sum(d$messages)                   # all my messages
+sum(d$messages)                           # all my messages
 
 # Adding TRUE/FALSE counts the TRUEs: expect 18 weekend days.
-sum(d$weekend)                    # weekend days
+sum(d$weekend)                            # weekend days
+
+# The first six days I used Claude, with all nine columns. The row numbers jump from 4 to 6
+# because 28 September (row 5) had no messages. On 24 September, wpm = 1857 / 24 = 77.4,
+# shown as 77, and apm = 578 / 24 = 24.1, shown as 24.
+head(u)                                   # the first six days used, all nine columns
 
 # ---- Extra, not in the portfolio: check the new columns ----
 
 # The day names R found for the first week.
 weekdays(d$date[1:7])
 
-# The first row again, now with weekend (FALSE: a Thursday) and period ("to 18 Oct").
+# The first row again, now with weekend (FALSE: a Thursday) and period ("before Wispr Flow").
 head(d, 1)
 
-# The first day I used Claude: wpm = 1857 / 24 = 77.4 and apm = 578 / 24 = 24.1.
-head(u[, c("date", "messages", "words", "actions", "wpm", "apm")], 1)
+# round() takes an exact half to the even number: 8.5 becomes 8 (23 October's apm, 51 / 6).
+round(c(8.5, 9.5))
 
 # How many days fall in each period: expect 25 before 19 October and 39 from it.
 table(d$period)
