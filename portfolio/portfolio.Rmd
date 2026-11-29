@@ -1,8 +1,16 @@
 ---
-title: "My working days with an AI assistant, 24 September to 26 November 2026"
+title: "When and how do I use my AI coding assistant?"
+subtitle: "An analysis of 64 days of my Claude Code logs, 24 September to 26 November 2026"
 author: "Baqar Jafri"
 date: "`r format(Sys.Date(), '%d %B %Y')`"
-output: pdf_document
+output:
+  pdf_document:
+    highlight: kate
+header-includes:
+  - \usepackage{etoolbox}
+  - \usepackage{needspace}
+  - \BeforeBeginEnvironment{verbatim}{\par\noindent\begin{minipage}{\linewidth}}
+  - \AfterEndEnvironment{verbatim}{\end{minipage}\par}
 ---
 
 ```{r setup, include=FALSE}
@@ -17,11 +25,15 @@ knitr::opts_chunk$set(slim = TRUE)
 
 # Introduction:
 
-My dataset is a record of my own working days with Claude Code, an AI assistant that runs commands, reads and edits files and searches the web for me. I use it every day, in the Claude desktop app and in the Claude Code extension inside the Cursor editor, for software development, for my projects on AI in education, and for computational experiments. My work is on AI in education, so this record lets me study my own practice with the methods of this course.
+**What the data are:** Each row of my dataset is one day of my work with Claude Code, an AI coding assistant. I type or dictate a message, and Claude Code replies by acting on my computer: it runs commands, reads and edits files, and searches the web.
 
-Claude Code keeps a log of every session on my computer. The script `extract/extract.R` reads those logs and totals each day's messages, and `extract/README.md` sets out every rule it applies. Nothing in the table is typed by hand.
+**Why they matter to me:** Claude Code is my main working tool. I use it on most days, in the Claude desktop app and in the Cursor code editor, for software development, my AI-in-education projects and computational experiments. I wanted to check four things: whether my use is steady or comes in bursts, whether I take weekends off, whether dictating changed how much I write, and whether longer messages get more done.
 
-**Why 24 September to 26 November:** Term began on 21 September. Claude Code deletes the log of a Cursor session 30 days after the session last changed, so a day can only be counted from a copy of the logs made within 30 days of it. My first copy, made on 23 October, holds every day whole from 24 September, so the table starts there. It ends on 26 November, the last full day before I locked the data on 27 November. Each day is read from the earliest copy that still held it whole. Two copies both hold 12 to 21 October, and they give the same daily totals, apart from one message that holds none of my words. The sessions in which I built this portfolio are not counted, so that the record does not study itself; this thins seven days slightly.
+**Where they come from:** Claude Code keeps a log of every session on my laptop, in both apps. The script `extract/extract.R` reads these logs and totals each day (Figure 1).
+
+![How the data were captured: I send messages to Claude Code, which logs each message and action on my laptop; extract.R totals the logs into one row per day.](origin.jpg){width=90%}
+
+**The dates:** 64 days, from 24 September to 26 November 2026, starting in the first week of term.
 
 ```{r data}
 d <- read.table("days.txt", header = TRUE, sep = "\t")   # read the tab-separated file
@@ -39,7 +51,7 @@ Each row is one day: `r nrow(d)` days, from 24 September to 26 November 2026. Th
 | `actions` | Actions Claude took in reply: running a command, reading or editing a file, searching the web |
 | `traces` | Fillers (um, uh, erm) and mid-sentence pauses ("word... word") in my words |
 
-Four more columns are worked out in R. `weekend` is TRUE on Saturdays and Sundays. `period` is "to 18 Oct" or "from 19 Oct", for the reason given with Figure 2. On the days I used Claude, `wpm` is the words per message and `apm` the actions per message.
+Four more columns are worked out in R. `weekend` is TRUE on Saturdays and Sundays. `period` is "to 18 Oct" or "from 19 Oct", for the reason given with Figure 3. On the days I used Claude, `wpm` is the words per message and `apm` the actions per message.
 
 ```{r derive}
 d$date    <- as.Date(d$date)                                 # read the dates as dates
@@ -247,7 +259,7 @@ n_weekend / n                                     # P(weekend), to compare
 
 ### Did Wispr Flow change how much I say in a message?:
 
-**The question:** From 19 October Wispr Flow tidied my dictation (Figure 2). Taking out the fillers would shorten my messages, but easier dictation might lengthen them. I compare the words per message on the days I used Claude before and from 19 October.
+**The question:** From 19 October Wispr Flow tidied my dictation (Figure 3). Taking out the fillers would shorten my messages, but easier dictation might lengthen them. I compare the words per message on the days I used Claude before and from 19 October.
 
 ```{r welch-plot, fig.height = 3.2, fig.cap = "Words per message on each day I used Claude, before and from 19 October."}
 boxplot(wpm ~ period, data = u, xlab = "Period",
@@ -261,7 +273,7 @@ The y axis is the average words per message on a day, with one box for each peri
 
 **The side:** Two-sided, because the change could go either way.
 
-**The test:** Welch's two-sample t test, R's default for two groups. The periods have different numbers of days, and I have no reason to expect the same spread in both. The test assumes that each period's mean is roughly normal. Each mean averages `r sum(u$period == "to 18 Oct")` or `r sum(u$period == "from 19 Oct")` days, and Figure 3 shows that the days themselves have a single peak and only a moderate right tail, so the assumption is reasonable.
+**The test:** Welch's two-sample t test, R's default for two groups. The periods have different numbers of days, and I have no reason to expect the same spread in both. The test assumes that each period's mean is roughly normal. Each mean averages `r sum(u$period == "to 18 Oct")` or `r sum(u$period == "from 19 Oct")` days, and Figure 4 shows that the days themselves have a single peak and only a moderate right tail, so the assumption is reasonable.
 
 ```{r welch}
 before <- u$wpm[u$period == "to 18 Oct"]     # days before 19 October
@@ -343,12 +355,12 @@ plot(residuals(fit), xlab = "Day (in date order)", ylab = "Residual")
 hist(residuals(fit), main = "", xlab = "Residual", ylab = "Number of days")
 ```
 
-- **A curve:** None. The points in Figure 9 rise along a straight line rather than a bend, and the residuals show no bend either.
+- **A curve:** None. The points in Figure 10 rise along a straight line rather than a bend, and the residuals show no bend either.
 - **A pattern over time:** None. In date order (left) the residuals wander evenly about zero.
 - **Two humps:** None. The histogram (right) has a single hump; the one residual far out is 5 October, the single message.
-- **A funnel:** A mild one. The scatter in Figure 9 widens a little as the words per message grow, so the line fits days of short messages more closely than days of long ones.
+- **A funnel:** A mild one. The scatter in Figure 10 widens a little as the words per message grow, so the line fits days of short messages more closely than days of long ones.
 
-**What if:** Leaving out that one day, the slope halves but stays clearly above zero: the dashed line in Figure 9.
+**What if:** Leaving out that one day, the slope halves but stays clearly above zero: the dashed line in Figure 10.
 
 ```{r reg-whatif}
 summary(fit2)$coefficients          # the line without 5 October
