@@ -41,17 +41,19 @@ head(d)                                                   # the first six days
 nrow(d)                                                   # how many days
 ```
 
-Each row is one day: `r nrow(d)` days, from 24 September to 26 November 2026. The first row reads: on 24 September I sent Claude `r d$messages[1]` messages holding `r format(d$words[1], big.mark = ",")` words, Claude took `r d$actions[1]` actions in reply, and my words held `r d$traces[1]` fillers and pauses.
+Each row is one day. The first row reads: on 24 September I sent Claude `r d$messages[1]` messages with `r format(d$words[1], big.mark = ",")` words in total, Claude took `r d$actions[1]` actions in reply, and my messages held `r d$traces[1]` fillers and pauses.
+
+\needspace{10\baselineskip}
 
 | Column | What it records |
 |---|---|
 | `date` | The day, UK time |
 | `messages` | Messages I sent to Claude that day, in either app |
 | `words` | Words I typed or spoke in those messages, not counting pasted text or code |
-| `actions` | Actions Claude took in reply: running a command, reading or editing a file, searching the web |
+| `actions` | Actions Claude took in reply, each counted once: running a command, reading or editing a file, searching the web |
 | `traces` | Fillers (um, uh, erm) and mid-sentence pauses ("word... word") in my words |
 
-Four more columns are worked out in R. `weekend` is TRUE on Saturdays and Sundays. `period` is "to 18 Oct" or "from 19 Oct", for the reason given with Figure 3. On the days I used Claude, `wpm` is the words per message and `apm` the actions per message.
+R works out four more columns. `weekend` is TRUE on Saturdays and Sundays. `period` is "to 18 Oct" or "from 19 Oct". I began dictating with Wispr Flow, a tool that turns my speech into tidy written text, on the evening of 18 October, so 19 October was my first full day with it. On the `r sum(d$messages > 0)` days I used Claude, `wpm` is my words per message and `apm` is Claude's actions per message.
 
 ```{r derive}
 d$date    <- as.Date(d$date)                                 # read the dates as dates
@@ -65,6 +67,21 @@ nrow(u)                           # days I used Claude
 sum(d$messages)                   # all my messages
 sum(d$weekend)                    # weekend days
 ```
+
+\needspace{16\baselineskip}
+
+**What I ask of the data:** A first look, then seven analyses in three parts, each a method from the course. Every test uses the 5% significance level.
+
+| Part | Analysis | Main question |
+|---|---|---|
+| A first look | Plots and a normal fit | What does a typical day look like? |
+| 1. When I use Claude | Fisher's exact test | Do I take weekends off? |
+| | Poisson fit and chi-square test | Is my use steady, or does it come in bursts? |
+| | Venn diagram and Bayes's theorem | Are my busiest days weekends? |
+| 2. How I talk to Claude | Welch's two-sample t test | Did Wispr Flow change how much I write? |
+| | Linear regression | Do longer messages bring more actions? |
+| 3. My weekends | Exact binomial test | Do weekends get their share of my messages? |
+| | Bayes's theorem with a beta prior | What should I now believe about that share? |
 
 # Methods and results:
 
