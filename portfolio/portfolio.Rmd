@@ -392,3 +392,38 @@ pbeta(p0, 3 + a, 7 + b, lower.tail = FALSE)    # Prob(p > 18/64) after the data
 2. **Is the weekend share above or below 18/64, the weekends' share of the days, and how sure can I be?** It is probably just above. The chance that $p$ is above 18/64 is now 71%, up from about even odds (51%) before the data. This 71% is a lean, not a certainty, and it is probably too high, because my messages are not independent.
 
 **Part 1's answer:** My use comes in bursts, and weekends look like weekdays. I use Claude on almost the same share of weekend days as weekdays (89% and 91%), and weekends hold about their share of my messages.
+
+# Part 2: how do I write to Claude, and what does it do?
+
+## 4. Normal fit and estimated mean: how long are my messages on a typical day?
+
+**Why this question:** Figure 3 raised Part 2's question, whether Wispr Flow changed how many words I write. Before comparing the two periods, and as shown in class, I describe the length of my messages on a typical day with a histogram, a fitted normal curve, and the mean with its standard error. The fit also shows whether the lengths are close enough to normal for a t test.
+
+**Key questions:**
+
+1. Are my daily words per message roughly normal?
+2. What is their mean, and how precisely do I know it?
+
+**The data:** The analysis uses `wpm` on the 58 days I used Claude. `wpm` is an average, a measurement rather than a count, so it is compared with the normal distribution, not the Poisson.
+
+```{r wpm, fig.height = 3.4, fig.cap = "Words per message on each day I used Claude (blue bars), with the fitted normal curve (black). Dashed line: the mean."}
+hist(u$wpm, breaks = 12, freq = FALSE, main = "", col = lightblue, border = "white",
+     xlab = "Words per message that day", ylab = "Density")   # area of the bars = 1
+x <- 0:220                                                       # 0 to 220 words
+points(x, dnorm(x, mean(u$wpm), sd(u$wpm)), type = "l", lwd = 2)  # the normal curve
+abline(v = mean(u$wpm), lty = 2)                                 # the mean
+mean(u$wpm)                       # the estimated mean
+sd(u$wpm)                         # the estimated standard deviation
+sd(u$wpm) / sqrt(nrow(u))         # the standard error of the mean
+```
+
+**How to read it:** The x axis is the average number of words per message on a day. The y axis is density, so the bars have a total area of one, like the curve. The curve is the normal distribution with the same mean and standard deviation as my 58 daily values.
+
+**The fit:** The fit is rough but fair. There is one peak, slightly left of the curve's peak, and a few days of long messages in the right tail.
+
+**The standard error:** The standard error is the standard deviation divided by $\sqrt{n}$, where n is the number of days, here 37.98/$\sqrt{58}$ = 5.0 words. It says how far my mean is likely to be from the true mean. With 58 days, more than the 30 the rule of thumb asks for, the estimated standard deviation is accurate enough to use.
+
+**Answers:**
+
+1. **Are my daily words per message roughly normal?** Roughly, yes. The histogram has one peak and a moderate right tail, and this shape is close enough to normal for a t test.
+2. **What is their mean, and how precisely do I know it?** The mean is 93.2 ± 5.0 words per message (mean ± one standard error).
