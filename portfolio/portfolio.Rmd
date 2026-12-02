@@ -277,3 +277,60 @@ abline(v = B, col = red, lwd = 2)                         # my B: 49.3
 
 1. **Do my daily message counts follow a Poisson distribution, as a steady rate would?** No (p = 1.2e-10). My messages do not come at a steady rate.
 2. **If not, how do my daily counts differ from it?** I have too many light days and too many heavy ones. Thirty days had 22 messages or fewer (6 of them none), and 22 days had 32 or more, where a Poisson distribution would give about 14 and 11. The variance of my daily counts is 13 times their mean, whereas a Poisson's variance equals its mean. I work in bursts of heavy days, with light days between.
+
+## 2. Fisher's exact test: do I take weekends off?
+
+**Why this question:** The Poisson test found too many light days, and 6 of them were empty. Were those my weekends?
+
+**Key questions:**
+
+1. Do I use Claude on fewer days at weekends, to rest?
+2. Do I use Claude on more days at weekends, to catch up?
+
+**The data:** The test uses all 64 days, counted by `weekend` and by whether I sent any message that day.
+
+```{r fisher-table}
+M <- table(weekend = d$weekend, used = d$messages > 0)   # count the days in each box
+M
+```
+
+**The table:** I used Claude on 42 of 46 weekdays (91%) and on 16 of 18 weekend days (89%).
+
+**The hypotheses:**
+
+- H~0~: the chance that I use Claude on a day is the same at weekends and on weekdays; $\mathrm{Prob}(\mathrm{used} \mid \mathrm{weekend}) = \mathrm{Prob}(\mathrm{used} \mid \mathrm{weekday})$.
+- H~1~: the chances differ; $\mathrm{Prob}(\mathrm{used} \mid \mathrm{weekend}) \neq \mathrm{Prob}(\mathrm{used} \mid \mathrm{weekday})$.
+
+**The side:** The test is two-sided, because I might rest at weekends or catch up, and I could not say which before I looked at the data.
+
+**Why this test:** Each day gives two yes-or-no answers (is it a weekend? did I use Claude?), so the days form a 2 × 2 table of counts. A chi-square test would need at least 5 expected days in every box, but under the null the box "weekend, not used" should hold fewer than 2 days (18 × 6 / 64 = 1.7). Fisher's exact test has no such limit.
+
+**The assumptions:** Each day falls in exactly one box, and the days are independent.
+
+```{r fisher}
+fisher.test(M)                    # Fisher's exact test, two-sided unless told otherwise
+```
+
+**The p-value:** The observation is my 2 weekend days without Claude. As explained in class, with the row and column totals fixed, "more extreme" means a count less probable than mine, if the null is true. Two is the most probable count these totals allow, so every other count is more extreme, and the p-value is 1. R's `dhyper()` gives the chance of each count:
+
+```{r fisher-check}
+# Draw my 6 days off at random from 18 weekend days and 46 weekdays, as the null says:
+round(dhyper(0:6, 18, 46, 6), 3)   # the chance that 0, 1, ..., 6 of them are weekend days
+```
+
+My result, two weekend days off, is the most likely count (0.333).
+
+**The verdict:** p = 1 is above 5%, so I fail to reject the null hypothesis.
+
+**What if:** If two more weekend days had been days off, the conclusion would have been the same (p = 0.21):
+
+```{r fisher-whatif}
+M2 <- matrix(c(4, 4, 42, 14), 2, 2)   # rows: weekdays, weekends; columns: not used, used
+M2
+fisher.test(M2)                       # the same test on this table
+```
+
+**Answers:**
+
+1. **Do I use Claude on fewer days at weekends, to rest?** There is no evidence of it. I used Claude on 89% of weekend days and 91% of weekdays.
+2. **Do I use Claude on more days at weekends, to catch up?** There is no evidence of this either (p = 1). With only 6 days off, the test could detect only a large difference.
