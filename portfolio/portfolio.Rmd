@@ -199,3 +199,81 @@ legend("right", c("before Wispr Flow", "with Wispr Flow"),
 **What I see:** Before Wispr Flow, my messages held about 6 fillers and pauses in every 100 words. From 19 October, the fillers and pauses almost vanished.
 
 **The question it raises:** Wispr Flow changed how my words look. Did it also change how many words I write? Losing the fillers could make my messages shorter, while easier dictation could make them longer. Part 2 answers this question.
+
+# Part 1: when do I use Claude?
+
+## 1. Poisson fit and chi-square test: is my use steady, or does it come in bursts?
+
+**Why this question:** In Figure 2, my daily message counts run from 0 to 78.
+
+**Key questions:**
+
+1. Do my daily message counts follow a Poisson distribution, as a steady rate would?
+2. If not, how do my daily counts differ from it?
+
+**The idea:** If I worked at a steady rate, every moment of a day would carry the same small chance of a message, like goals in a football match. My messages per day would then follow a Poisson distribution, set by one number, $\lambda$ (lambda), the average per day. If my work comes in bursts, my daily counts will be more spread out than a Poisson distribution allows.
+
+**The data:** The test uses `messages` on all 64 days.
+
+**The hypotheses:**
+
+- H~0~: the number of messages I send in a day follows a Poisson distribution.
+- H~1~: it does not.
+
+I estimate $\lambda$ by the mean of my daily counts, 26.6 messages per day.
+
+**The side:** The test is one-sided, using the upper tail only, because the test statistic grows only as the fit gets worse.
+
+**Why this test:** As shown in class, a Poisson fit is checked with Pearson's chi-square test, which compares the days I observed with the days expected under a Poisson distribution. Its statistic, B, the badness of fit, adds up (observed − expected)²/expected over groups of days. A t test would not do, because my question is about the shape of the whole spread, not about one mean.
+
+**The assumptions:** The data are counts per day, and the days are independent. I put the days into five groups by their number of messages, so that between 11 and 15 days are expected in each group, well above the minimum of 5.
+
+```{r poisson}
+lambda <- mean(d$messages)                     # lambda: my average messages per day
+observed <- c(sum(d$messages <= 22),           # days with 0 to 22 messages
+              sum(d$messages %in% 23:25),      # 23 to 25
+              sum(d$messages %in% 26:28),      # 26 to 28
+              sum(d$messages %in% 29:31),      # 29 to 31
+              sum(d$messages >= 32))           # 32 or more
+prob <- c(sum(dpois(0:22, lambda)),            # the chance of each group, if Poisson
+          sum(dpois(23:25, lambda)),
+          sum(dpois(26:28, lambda)),
+          sum(dpois(29:31, lambda)),
+          1 - sum(dpois(0:31, lambda)))
+expected <- 64 * prob                          # expected days in each group
+observed                                       # days I observed in each group
+round(expected, 1)                             # days a Poisson expects in each group
+B <- sum((observed - expected)^2 / expected)   # Pearson's chi-square statistic
+B
+# degrees of freedom: 5 groups, less 1 for the total, less 1 for lambda
+pchisq(B, df = 5 - 1 - 1, lower.tail = FALSE)
+mean(d$messages)                               # for a Poisson, the mean ...
+var(d$messages)                                # ... and the variance are equal
+```
+
+```{r poisson-plot, fig.height = 3.2, fig.cap = "Days in each group, from 1 (0 to 22 messages) to 5 (32 or more), as observed (blue lines) and as expected under a Poisson distribution (grey points)."}
+plot(1:5, observed, type = "h", lwd = 6, col = blue, ylim = c(0, 32),
+     xlab = "Group of days", ylab = "Number of days")   # observed: one bar per group
+points(1:5, expected, pch = 16, cex = 1.8, col = grey)  # expected if Poisson
+```
+
+**How to read it:** The x axis is the group of days, from 1 (0 to 22 messages) to 5 (32 or more), and the y axis is the number of days. Each blue bar is the number of days I observed, and each grey point is the number expected under a Poisson distribution.
+
+```{r poisson-curve, fig.height = 3.2, fig.cap = "Where my B lies. The curve is the chi-square distribution with 3 degrees of freedom, which shows the values B takes if the null is true. Dashed line: the 5% cut-off. Red line: my B."}
+x <- seq(from = 0, to = 55, by = 0.1)                    # values of B to draw
+plot(x, dchisq(x, df = 3), type = "l", lwd = 2,           # B if the null is true
+     xlab = "B, the badness of fit", ylab = "Density")
+abline(v = qchisq(0.95, df = 3), lty = 2)                 # the 5% cut-off: 7.8
+abline(v = B, col = red, lwd = 2)                         # my B: 49.3
+```
+
+**The p-value:** The observation is my B, 49.3. Here "more extreme" means a larger B, a worse fit than mine. Its probability is the area under the curve to the right of the red line. The p-value is 1.2e-10. If the null were true, B would pass the 5% cut-off of 7.8 only one time in 20.
+
+**The verdict:** p is far below 5%, so I reject the null hypothesis.
+
+**Possible reasons:** A project that is moving, or a deadline, brings a run of heavy days; lectures, travel and rest bring light ones.
+
+**Answers:**
+
+1. **Do my daily message counts follow a Poisson distribution, as a steady rate would?** No (p = 1.2e-10). My messages do not come at a steady rate.
+2. **If not, how do my daily counts differ from it?** I have too many light days and too many heavy ones. Thirty days had 22 messages or fewer (6 of them none), and 22 days had 32 or more, where a Poisson distribution would give about 14 and 11. The variance of my daily counts is 13 times their mean, whereas a Poisson's variance equals its mean. I work in bursts of heavy days, with light days between.
