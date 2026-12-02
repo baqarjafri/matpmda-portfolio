@@ -427,3 +427,58 @@ sd(u$wpm) / sqrt(nrow(u))         # the standard error of the mean
 
 1. **Are my daily words per message roughly normal?** Roughly, yes. The histogram has one peak and a moderate right tail, and this shape is close enough to normal for a t test.
 2. **What is their mean, and how precisely do I know it?** The mean is 93.2 ± 5.0 words per message (mean ± one standard error).
+
+## 5. Welch's two-sample t test: did Wispr Flow change how much I write?
+
+**Why this question:** Analysis 4 showed that my daily words per message are close enough to normal for a t test, so I can now ask Figure 3's question. Did Wispr Flow change how many words I write?
+
+**Key questions:**
+
+1. Did my words per message change once Wispr Flow tidied my dictation?
+2. Which way did the average move, and by how much?
+
+**The data:** The test uses `wpm` on the 58 days I used Claude, 24 days before Wispr Flow and 34 days with it.
+
+```{r welch-plot, fig.height = 3.2, fig.cap = "Words per message on each day I used Claude, before Wispr Flow (grey) and with it (green)."}
+before <- u$wpm[!u$wispr]                          # the 24 days before 19 October
+after  <- u$wpm[u$wispr]                           # the 34 days from 19 October
+boxplot(before, after, names = c("before Wispr Flow", "with Wispr Flow"),
+        col = c("grey85", "lightgreen"),           # one box for each period
+        xlab = "Period", ylab = "Words per message that day")
+summary(before)                                    # the numbers behind the left box
+summary(after)                                     # the numbers behind the right box
+```
+
+**How to read it:** The x axis is the period, with one box for each, and the y axis is the average number of words per message on a day. Each box covers the middle half of its days, and the thick line is the median. The two boxes overlap almost entirely.
+
+**The hypotheses:** In the symbols below, $\mu$ (mu) is the mean number of words per message in each period.
+
+- H~0~: the mean number of words per message is the same before and with Wispr Flow; $\mu_{\mathrm{before}} = \mu_{\mathrm{with}}$.
+- H~1~: the means differ; $\mu_{\mathrm{before}} \neq \mu_{\mathrm{with}}$.
+
+**The side:** The test is two-sided, because removing the fillers could shorten my messages, while easier dictation could lengthen them.
+
+**Why this test:** I compare the mean of one measurement in two groups of days, which is the job of the two-sample t test shown in class. R's `t.test()` runs Welch's version, which does not assume that the daily values of the two periods have the same spread, and I have no reason to expect the same spread. A paired t test would not do, because no day belongs to both periods. The test's statistic, t, is the gap between the two means, measured in standard errors.
+
+**The assumptions:** Words per message are roughly normal (Figure 7), and with 24 and 34 days, the mean of each period will be close to normally distributed. The days are independent.
+
+```{r welch}
+t.test(after, before)                    # Welch's test, two-sided
+```
+
+```{r welch-curve, fig.height = 3.2, fig.cap = "Where my t lies. The curve is the t distribution that Welch's test uses, which shows the values t takes if the null is true. Red: my t (solid) and its mirror image (dashed); the area beyond them, on both sides, is the p-value."}
+x <- seq(from = -4, to = 4, by = 0.01)                 # values of t to draw
+plot(x, dt(x, df = 47.5), type = "l", lwd = 2,          # df from the output above
+     xlab = "t, the gap between the means in standard errors", ylab = "Density")
+abline(v = -0.53, col = red, lwd = 2)                   # my t, from the output above
+abline(v = 0.53, col = red, lwd = 2, lty = 2)           # its mirror image
+```
+
+**The p-value:** The observation is my t, −0.53. Here "more extreme" means a t at least as far from zero as mine, in either direction. Its probability is the area beyond the two red lines. My t sits near the middle of the curve, where values are common if the null is true, and the p-value is 0.60.
+
+**The verdict:** The p-value, 0.60, is above 5%, so the result is not significant at the 5% level and I fail to reject the null hypothesis. The data give no evidence that Wispr Flow changed my mean words per message.
+
+**Answers:**
+
+1. **Did my words per message change once Wispr Flow tidied my dictation?** There is no evidence of a change. The difference between the two periods is not significant at the 5% level (p = 0.60).
+2. **Which way did the average move, and by how much?** The average went down by about 5.4 words, from 96.4 to 91.0 words per message. But the standard error of that drop is about 10 words, twice the drop itself, so the data cannot tell it from chance. The drop is also close to the number of fillers and pauses Wispr Flow removes from a message (about 6 in every 100 words), so it may be little more than those.
