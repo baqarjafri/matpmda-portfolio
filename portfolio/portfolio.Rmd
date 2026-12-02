@@ -154,3 +154,48 @@ head(u)                                   # the first six days used, all nine co
 ```
 
 Row 5, 28 September, is missing from `u`, because I sent no messages that day.
+
+# A first look: what does my use look like day by day?
+
+The figures share these colours:
+
+```{r colours}
+blue      <- "#2a78d6"   # weekdays, and the days in general
+orange    <- "#eb6834"   # weekend days
+grey      <- "#8a8984"   # before Wispr Flow, and what I compare with
+green     <- "#008300"   # with Wispr Flow
+red       <- "#e34948"   # my result, marked on a test's picture
+lightblue <- "#9ec5f4"   # the bars of a histogram
+```
+
+```{r days, fig.height = 3.2, fig.cap = "Messages I sent to Claude each day, with weekdays in blue and weekend days in orange."}
+plot(d$date, d$messages, type = "h", lwd = 3,
+     col = ifelse(d$weekend, orange, blue),               # weekends orange
+     xlab = "Date", ylab = "Messages that day")           # one line per day
+legend("topleft", c("weekday", "weekend"), col = c(blue, orange), lwd = 3, bty = "n")
+```
+
+**How to read it:** Each vertical line is one day. The x axis is the date, and the y axis is the number of messages I sent that day.
+
+**What I see:** Some days are empty (28 September, and 14, 15, 17, 18 and 26 November), while the busiest day, 6 November, reaches 78. The orange weekend lines look as tall as the blue weekday lines.
+
+**The questions it raises:** Is my use steady, or does it come in bursts? And are my empty days weekends? Part 1 answers both.
+
+**Wispr Flow:** On the evening of 18 October I began dictating with Wispr Flow, a voice-dictation tool that turns my speech into clean written text, without the fillers and broken-off phrases. Before that, my dictated messages reached Claude word for word.
+
+```{r voice-traces, fig.height = 3.2, fig.cap = "Fillers and pauses in my messages each day, grey before Wispr Flow and green with it. Dashed line: 19 October, my first full day with Wispr Flow."}
+plot(d$date, d$voice_traces, pch = 16,
+     col = ifelse(d$wispr, green, grey),                   # green with Wispr Flow
+     xlab = "Date", ylab = "Fillers and pauses that day")  # one point per day
+abline(v = as.Date("2026-10-19"), lty = 2)                 # the switch to Wispr Flow
+text(as.Date("2026-10-19"), 230, "Wispr Flow", pos = 4)    # label the dashed line
+legend("right", c("before Wispr Flow", "with Wispr Flow"),
+       col = c(grey, green), pch = 16, bty = "n")
+100 * sum(d$voice_traces[!d$wispr]) / sum(d$words[!d$wispr])   # before: per 100 words
+```
+
+**How to read it:** Each point is one day. The x axis is the date, and the y axis is the number of fillers and pauses in that day's messages.
+
+**What I see:** Before Wispr Flow, my messages held about 6 fillers and pauses in every 100 words. From 19 October, the fillers and pauses almost vanished.
+
+**The question it raises:** Wispr Flow changed how my words look. Did it also change how many words I write? Losing the fillers could make my messages shorter, while easier dictation could make them longer. Part 2 answers this question.
