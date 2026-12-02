@@ -335,3 +335,60 @@ fisher.test(M2)                       # the same test on this table
 
 1. **Do I use Claude on fewer days at weekends, to rest?** There is no evidence of it. I used Claude on 89% of weekend days and 91% of weekdays.
 2. **Do I use Claude on more days at weekends, to catch up?** There is no evidence of this either. The difference is not significant at the 5% level (p = 1). With only 6 days off, the test could detect only a large difference.
+
+## 3. Bayes's theorem with a beta prior: what share of my messages falls at weekends?
+
+**Why this question:** Fisher's test counts a day as "used" whether I sent one message or seventy. The share of my messages sent at weekends shows how much I use Claude on those days.
+
+**Key questions:**
+
+1. What did I believe about the weekend share before the data, and what should I believe now?
+2. Is the weekend share above or below 18/64, the weekends' share of the days, and how sure can I be?
+
+**The idea:** Bayes's theorem updates a belief with data. My belief before the data is the prior, and my belief after is the posterior. The belief here is about $p$, the probability that a message is sent at a weekend. If my messages ignored the calendar, $p$ would equal the weekends' share of the days, 18/64 = 28.1%.
+
+**The data:** The method uses `messages`, added up over the 18 weekend days and the 46 weekdays. Each message is a yes-or-no outcome, sent at a weekend or not.
+
+```{r bayes-data}
+a  <- sum(d$messages[d$weekend])    # messages sent at weekends: 490
+b  <- sum(d$messages[!d$weekend])   # messages sent on weekdays: 1,215
+p0 <- 18 / 64                       # the weekends' share of the days
+a / (a + b)                         # the weekends' share of my messages
+```
+
+**The prior:** On 22 October, before I had counted any weekend messages, I wrote down my belief. The share was probably about 30%, but I was not very sure. As explained in class, a belief about a probability can be written as a beta distribution, Beta($\alpha$, $\beta$). Beta(3, 7) matches mine. Its mean is $\alpha/(\alpha + \beta)$ = 3/10 = 0.3, and it carries the weight of about $\alpha + \beta$ = 10 messages.
+
+**The update:** Each weekend message adds one to $\alpha$, and each weekday message adds one to $\beta$. The posterior is therefore Beta(3 + 490, 7 + 1,215).
+
+**Why this method:** A binomial test of $p$ = 18/64 could only say whether my data are evidence against that one value. Bayes's theorem says what I should now believe about $p$, and how sure I can be.
+
+**The assumptions:** Each message is a separate yes-or-no outcome. This assumption holds only roughly, because all the messages of one day share that day's weekend label, and my days come in bursts. So my 1,705 messages carry less information than 1,705 separate outcomes, and the posterior below is narrower than it should be.
+
+```{r bayes, fig.height = 3.4, fig.cap = "My belief about p, the probability that a message is sent at a weekend, before the data (grey, the prior) and after it (blue, the posterior). Dashed orange line: 18/64, the weekends' share of the days."}
+p <- seq(from = 0, to = 0.6, by = 0.001)                       # values of p to draw
+plot(p, dbeta(p, 3 + a, 7 + b), type = "l", col = blue, lwd = 2,  # the posterior
+     xlab = "p, the probability that a message is sent at a weekend", ylab = "Density")
+points(p, dbeta(p, 3, 7), type = "l", col = grey, lwd = 2)       # the prior
+abline(v = p0, lty = 2, col = orange)                            # 18/64
+legend("topright", c("prior, Beta(3, 7)", "posterior"),
+       col = c(grey, blue), lwd = 2, bty = "n")
+3 / 10                                         # the prior mean
+(3 + a) / (10 + a + b)                         # the posterior mean
+pbeta(p0, 3, 7, lower.tail = FALSE)            # Prob(p > 18/64) before the data
+pbeta(p0, 3 + a, 7 + b, lower.tail = FALSE)    # Prob(p > 18/64) after the data
+```
+
+**How to read it:** The x axis is $p$, and the y axis is density. The taller the curve above a value of $p$, the more I believe that value. The grey prior is low and wide because I was unsure; the blue posterior is a tall, narrow peak.
+
+**What if:** A very different prior, a guess of 10% with the same weight, Beta(1, 9), gives almost the same posterior mean (0.286):
+
+```{r bayes-whatif}
+(1 + a) / (10 + a + b)              # the posterior mean from a Beta(1, 9) prior
+```
+
+**Answers:**
+
+1. **What did I believe about the weekend share before the data, and what should I believe now?** Before the data I believed the share was about 30%, and I was not very sure. Now I believe it is 28.7%, almost exactly the weekends' 28.1% share of the days. The data overwhelm my prior, since a very different prior gives almost the same answer.
+2. **Is the weekend share above or below 18/64, the weekends' share of the days, and how sure can I be?** It is probably just above. The chance that $p$ is above 18/64 is now 71%, up from about even odds (51%) before the data. This 71% is a lean, not a certainty, and it is probably too high, because my messages are not independent.
+
+**Part 1's answer:** My use comes in bursts, and weekends look like weekdays. I use Claude on almost the same share of weekend days as weekdays (89% and 91%), and weekends hold about their share of my messages.
