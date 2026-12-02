@@ -12,6 +12,8 @@ header-includes:
   - \usepackage{etoolbox}
   - \usepackage{needspace}
   - \usepackage{xcolor}
+  - \usepackage{float}
+  - \floatplacement{figure}{H}
   - \DeclareUnicodeCharacter{2212}{\ensuremath{-}}
   - \BeforeBeginEnvironment{verbatim}{\par\noindent\begin{minipage}{\linewidth}}
   - \AfterEndEnvironment{verbatim}{\end{minipage}\par}
@@ -77,22 +79,21 @@ The four things I wanted to know become six questions in two parts, and each que
 
 ## How I test:
 
-Every test uses the 5% significance level. As defined in class, the p-value is the probability, if the null is true, of obtaining the observation or an observation more extreme. For each test, I say what "more extreme" means, and I fix its side before I look at the data.
+Every test uses the 5% significance level. A p-value at or below 5% makes a result significant at the 5% level, and I reject the null hypothesis. A p-value above 5% makes it not significant, and I fail to reject the null hypothesis. As defined in class, the p-value is the probability, if the null is true, of obtaining the observation or an observation more extreme. For each test, I say what "more extreme" means, and I fix its side before I look at the data.
 
 # The data:
 
 ## How the data were extracted:
 
-Claude already keeps the record my questions need, as a log of every session on my laptop, in both apps. The script `extract/extract.R` turns these logs into my dataset in four steps, which Figure 1 follows with one real prompt:
+Claude already keeps the record my questions need, as a log of every session on my laptop, in both apps. The script `extract/extract.R` turns these logs into my dataset, and Figure 1 follows one real prompt through the process:
 
-1. **The logs:** Claude writes each message I send, and each action it takes, as one line in a session file. Each line is a record, with its type, its time and its content.
-2. **The copies:** Claude deletes the log of a Cursor session 30 days after the session last changed, so a later copy of the logs may have lost some of a day's sessions. Each day is therefore read from the earliest copy that still holds all of its sessions. The counts for 24 September to 21 October come from a list of my messages taken from the logs on 23 October, those for 22 October to 10 November from a copy of the logs frozen on 11 November, and those for 11 to 26 November from a copy frozen on 27 November.
-3. **The script:** The script counts a record as one of my messages only if I sent the record, the record is not the result of an action, it holds text I wrote, and it is not a copy of an earlier record. For each message, the script then counts the words, the fillers and pauses among them, and the actions Claude takes before my next message. Finally, it adds these counts up for each day, by UK time. The sessions in which I built this portfolio are left out.
-4. **The result:** The script writes `days.txt`, a table of 64 rows and five columns. Two sources both hold 12 to 21 October, and their daily totals agree on every day except 21 October, where one source has one extra message that holds none of my words.
-
-![How the data were extracted, with one real prompt followed through: its text, with the filler that the script counts shown in orange; its line in the session file, among the records of the actions that followed it; what the script counts in it; and its day's row in days.txt. The time in the session file is UTC, which in November is UK time.](process.png){width=100%}
+- **The logs:** Claude writes each message I send, and each action it takes, as one line in a session file. Each line is a record, with its type, its time and its content.
+- **The script:** The script counts a record as one of my messages only if I sent the record, the record is not the result of an action, it holds text I wrote, and it is not a copy of an earlier record. For each message, the script then counts the words, the fillers and pauses among them, and the actions Claude takes before my next message. Finally, it adds these counts up for each day, by UK time.
+- **The result:** The script writes the daily counts to `days.txt`, a table of 64 rows and five columns. Every analysis in this report reads this one file.
 
 **The dates:** The data cover 64 days, from 24 September to 26 November 2026, starting in the first week of term.
+
+![How the data were extracted, with one real prompt followed through: its text, with the filler that the script counts shown in orange; its line in the session file, among the records of the actions that followed it; what the script counts in it; and its day's row in days.txt. The time in the session file is UTC, which in November is UK time.](process.png){width=95%}
 
 ## The table, a row and a column:
 
@@ -222,9 +223,9 @@ legend("right", c("before Wispr Flow", "with Wispr Flow"),
 
 I estimate $\lambda$ by the mean of my daily counts, 26.6 messages per day.
 
-**The side:** The test is one-sided, using the upper tail only, because the test statistic grows only as the fit gets worse.
+**The side:** The test statistic is B, the badness of fit, which adds up how far the observed numbers of days fall from the expected ones. The test is one-sided, using the upper tail only, because B grows only as the fit gets worse.
 
-**Why this test:** As shown in class, a Poisson fit is checked with Pearson's chi-square test, which compares the days I observed with the days expected under a Poisson distribution. Its statistic, B, the badness of fit, adds up (observed − expected)²/expected over groups of days. A t test would not do, because my question is about the shape of the whole spread, not about one mean.
+**Why this test:** As shown in class, a Poisson fit is checked with Pearson's chi-square test, which compares the days I observed with the days expected under a Poisson distribution. Its statistic, B, adds up (observed − expected)²/expected over groups of days. A t test would not do, because my question is about the shape of the whole spread, not about one mean.
 
 **The assumptions:** The data are counts per day, and the days are independent. I put the days into five groups by their number of messages, so that between 11 and 15 days are expected in each group, well above the minimum of 5.
 
@@ -269,13 +270,13 @@ abline(v = B, col = red, lwd = 2)                         # my B: 49.3
 
 **The p-value:** The observation is my B, 49.3. Here "more extreme" means a larger B, a worse fit than mine. Its probability is the area under the curve to the right of the red line. The p-value is 1.2e-10. If the null were true, B would pass the 5% cut-off of 7.8 only one time in 20.
 
-**The verdict:** p is far below 5%, so I reject the null hypothesis.
+**The verdict:** The p-value, 1.2e-10, is far below 5%, so the result is significant at the 5% level and I reject the null hypothesis. My daily message counts do not follow a Poisson distribution.
 
 **Possible reasons:** A project that is moving, or a deadline, brings a run of heavy days; lectures, travel and rest bring light ones.
 
 **Answers:**
 
-1. **Do my daily message counts follow a Poisson distribution, as a steady rate would?** No (p = 1.2e-10). My messages do not come at a steady rate.
+1. **Do my daily message counts follow a Poisson distribution, as a steady rate would?** No. The test rejects a Poisson distribution at the 5% level (p = 1.2e-10), so my messages do not come at a steady rate.
 2. **If not, how do my daily counts differ from it?** I have too many light days and too many heavy ones. Thirty days had 22 messages or fewer (6 of them none), and 22 days had 32 or more, where a Poisson distribution would give about 14 and 11. The variance of my daily counts is 13 times their mean, whereas a Poisson's variance equals its mean. I work in bursts of heavy days, with light days between.
 
 ## 2. Fisher's exact test: do I take weekends off?
@@ -296,7 +297,7 @@ M
 
 **The table:** I used Claude on 42 of 46 weekdays (91%) and on 16 of 18 weekend days (89%).
 
-**The hypotheses:**
+**The hypotheses:** In the symbols below, $\mathrm{Prob}(\mathrm{used} \mid \mathrm{weekend})$ is the chance that I use Claude on a day, given that the day is a weekend day.
 
 - H~0~: the chance that I use Claude on a day is the same at weekends and on weekdays; $\mathrm{Prob}(\mathrm{used} \mid \mathrm{weekend}) = \mathrm{Prob}(\mathrm{used} \mid \mathrm{weekday})$.
 - H~1~: the chances differ; $\mathrm{Prob}(\mathrm{used} \mid \mathrm{weekend}) \neq \mathrm{Prob}(\mathrm{used} \mid \mathrm{weekday})$.
@@ -320,9 +321,9 @@ round(dhyper(0:6, 18, 46, 6), 3)   # the chance that 0, 1, ..., 6 of them are we
 
 My result, two weekend days off, is the most likely count (0.333).
 
-**The verdict:** p = 1 is above 5%, so I fail to reject the null hypothesis.
+**The verdict:** The p-value, 1, is above 5%, so the result is not significant at the 5% level and I fail to reject the null hypothesis. The data give no evidence that my chance of using Claude on a day differs between weekends and weekdays.
 
-**What if:** If two more weekend days had been days off, the conclusion would have been the same (p = 0.21):
+**What if:** If two more weekend days had been days off, the result would still not have been significant at the 5% level (p = 0.21):
 
 ```{r fisher-whatif}
 M2 <- matrix(c(4, 4, 42, 14), 2, 2)   # rows: weekdays, weekends; columns: not used, used
@@ -333,4 +334,4 @@ fisher.test(M2)                       # the same test on this table
 **Answers:**
 
 1. **Do I use Claude on fewer days at weekends, to rest?** There is no evidence of it. I used Claude on 89% of weekend days and 91% of weekdays.
-2. **Do I use Claude on more days at weekends, to catch up?** There is no evidence of this either (p = 1). With only 6 days off, the test could detect only a large difference.
+2. **Do I use Claude on more days at weekends, to catch up?** There is no evidence of this either. The difference is not significant at the 5% level (p = 1). With only 6 days off, the test could detect only a large difference.
