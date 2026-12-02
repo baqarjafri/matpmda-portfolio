@@ -482,3 +482,105 @@ abline(v = 0.53, col = red, lwd = 2, lty = 2)           # its mirror image
 
 1. **Did my words per message change once Wispr Flow tidied my dictation?** There is no evidence of a change. The difference between the two periods is not significant at the 5% level (p = 0.60).
 2. **Which way did the average move, and by how much?** The average went down by about 5.4 words, from 96.4 to 91.0 words per message. But the standard error of that drop is about 10 words, twice the drop itself, so the data cannot tell it from chance. The drop is also close to the number of fillers and pauses Wispr Flow removes from a message (about 6 in every 100 words), so it may be little more than those.
+
+## 6. Linear regression: do longer messages bring more actions?
+
+**Why this question:** Welch's test found no clear change in my message length. Whether or not it changed, does length matter? On days my messages are longer, does Claude do more?
+
+**Key questions:**
+
+1. On days my messages are longer, does Claude take more actions per message?
+2. How many more actions, for every 10 extra words?
+
+**The data:** The analysis uses `wpm` and `apm`, one point per day, on the days I used Claude, apart from one unusual day.
+
+**One unusual day, and my rule:** On 5 October I sent a single message of 171 words, and Claude took 210 actions in reply, 3.5 times as many per message as on any other day. That message started an agentic experiment for my AI-in-education research. For more than 13 hours, Claude ran its steps, started helper agents that worked in parallel, and recorded and wrote up the results. I rarely run such long experiments, so the day is unusual, and one message cannot give a steady daily average. My rule is therefore to leave out days with a single message. Only 5 October is such a day, so the analysis covers the 57 days on which I sent two or more messages.
+
+```{r reg-plot, fig.height = 4, fig.cap = "Actions per message against words per message on the 57 days with two or more messages, one point per day, with the fitted line. The arrow marks 5 October, left out, whose 210 actions lie far above the top of the graph."}
+wanted <- u$messages > 1                          # TRUE on days with two or more messages
+fit <- lm(apm ~ wpm, data = u[wanted, ])          # the straight line through those 57 days
+plot(apm ~ wpm, data = u[wanted, ], pch = 16, col = blue, ylim = c(0, 70),
+     xlab = "Words per message that day",
+     ylab = "Actions per message that day")       # one point per day
+abline(fit, lwd = 2)                              # the fitted line
+arrows(171, 60, 171, 70, length = 0.1)            # 5 October: 210 actions, far above
+text(171, 65, "5 October, left out", pos = 2)     # label the arrow
+```
+
+**How to read it:** Each point is one day. The x axis is the day's words per message, and the y axis is its actions per message. Words per message are on the x axis because I choose how much I write, and Claude's actions per message are on the y axis because they are its response. The points drift upwards, and the arrow at the top marks where 5 October would be, far above the graph.
+
+
+\needspace{8\baselineskip}
+
+**The hypotheses:** For the line $\mathrm{apm} = \alpha + \beta \times \mathrm{wpm}$, where $\alpha$ (alpha) is the intercept and $\beta$ (beta) is the slope:
+
+- H~0~: Claude's actions per message do not depend on my words per message; $\beta = 0$.
+- H~1~: they do; $\beta \neq 0$.
+
+**Is the null credible?** Yes. Claude might do the same amount whatever I write, so a slope of zero is a real possibility, and the test's p-value means something.
+
+**The side:** The test is two-sided, because a long message could set Claude working, with more actions, or answer Claude's questions in advance, so that Claude explores less.
+
+**Why this test:** Each day gives two measurements, and the slope of the fitted line says how many more actions come with each extra word. A t test would not do, because there are no groups, and splitting the days into days of short and of long messages would throw information away.
+
+**The assumptions:** The days are independent. As explained in class, the fit should also show none of the four regression syndromes, which are a curve, a pattern over time, two humps and a funnel. I check the residuals for them after the fit.
+
+```{r reg}
+summary(fit)                          # the slope, its standard error and its p-value
+```
+
+**The p-value:** The observation is my slope, 0.17. Here "more extreme" means a slope at least as far from zero as mine, in either direction. The p-value for the slope is 0.00002.
+
+**The verdict:** The p-value, 0.00002, is below 5%, so the slope is significant at the 5% level and I reject the null hypothesis. On days my messages are longer, Claude takes more actions per message.
+
+**Possible reasons:** A long message is often a full brief for a task, which sets Claude working. Or a large job may need both a long brief from me and many actions from Claude, so the job, not the length, drives both.
+
+**The fitted line:** $\widehat{\mathrm{apm}} = 5.0 + 0.17 \times \mathrm{wpm}$, where the hat on apm marks the actions per message that the line predicts. Each coefficient below is given as its estimate ± one standard error, from `summary(fit)`.
+
+- **The slope:** 0.17 ± 0.04 actions per message for each extra word, or about 1.7 ± 0.4 for every 10 extra words. On a day my messages are 30 words longer, Claude takes about 5 more actions per message.
+- **The intercept:** 5.0 ± 3.6 actions per message, the actions after a message of no words. Its null, that a message of no words sets off no actions, is credible. The intercept is not significant at the 5% level (p = 0.17), so the data agree with a line that starts at zero.
+
+
+\needspace{8\baselineskip}
+
+**Why the line may start above zero:** The estimate of 5 actions is not significant, but two reasons could explain it:
+
+1. **Short messages still bring actions:** A short message such as "yes, continue" often approves a plan we have already agreed, so it can set Claude off on a lot of work. Claude also reads files and checks things before it acts, whatever the length of my message.
+2. **No short days to anchor the line:** No day averaged fewer than 10 words per message, because each day mixes long briefs with short replies. The intercept is the line carried back from 10 words to 0, so the slope sets it, not any day near zero.
+
+The line should not be used outside the range of my daily averages, 10 to 200 words per message.
+
+**Checking the four regression syndromes:** A residual is how far a day's point lies above or below the line.
+
+```{r reg-resid, fig.height = 3.2, fig.cap = "Residuals in date order (left) and their histogram (right). Dashed line: zero, where the line fits a day exactly."}
+par(mfrow = c(1, 2))                                    # two plots side by side
+plot(residuals(fit), pch = 16, col = blue,
+     xlab = "Day (in date order)", ylab = "Residual")   # one point per day
+abline(h = 0, lty = 2)                                  # zero: an exact fit
+hist(residuals(fit), main = "", col = lightblue, border = "white",
+     xlab = "Residual", ylab = "Number of days")        # the spread of the residuals
+```
+
+- **A curve:** None. The points in Figure 10 rise along a straight line rather than a bend.
+- **A pattern over time:** None. In date order (left) the residuals wander evenly about zero.
+- **Two humps:** None. The histogram (right) has a single hump.
+- **A funnel:** None to speak of. The points in Figure 10 spread about as widely on days of long messages as on days of short ones.
+
+
+\needspace{8\baselineskip}
+
+**What if:** With 5 October put back in, the line through all 58 days changes a great deal:
+
+```{r reg-whatif}
+fitall <- lm(apm ~ wpm, data = u)               # the line through all 58 days
+summary(fitall)                                 # its slope and intercept
+```
+
+The slope doubles, to 0.34 ± 0.09 actions per message for each extra word, and the intercept falls to −7.4 ± 8.6. This line crosses zero at about 22 words per message, so for shorter messages it would predict fewer than zero actions, which is impossible. One message moves the whole line, which is why my rule leaves it out.
+
+**Answers:**
+
+1. **On days my messages are longer, does Claude take more actions per message?** Yes. The slope is significant at the 5% level (p = 0.00002). My words per message explain a little over a quarter of the day-to-day variation in actions per message ($R^2$ = 0.29).
+2. **How many more actions, for every 10 extra words?** About 1.7 ± 0.4 more actions per message come with every 10 extra words. This is an association, not proof that longer messages cause more work.
+
+**Part 2's answer:** Wispr Flow cleaned my words but did not detectably change how many I write, and on days my messages are longer, Claude does more.
