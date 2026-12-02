@@ -1,4 +1,4 @@
-date	messages	words	actions	traces
+date	messages	words	actions	voice_traces
 2026-09-24	24	1857	578	122
 2026-09-25	17	2316	523	130
 2026-09-26	16	1779	219	86

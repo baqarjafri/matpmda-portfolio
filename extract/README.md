@@ -37,7 +37,7 @@ A record counts as a message only if all of these hold:
 | `messages` | The number of messages that day |
 | `words` | Words in my own text, added over the day's messages; notes the app attaches, pasted text and code blocks are not counted. For a reply to a quoted line, the reply is counted and the quote is not; for a comment sent from an artifact page, the comment is counted and the app's header around it is not |
 | `actions` | Actions taken in reply (running a command, reading or editing a file, searching the web) between each message and my next one, added over the day; starting a helper agent counts as one |
-| `traces` | Fillers (um, uh, erm, as whole words) and mid-sentence pauses (a letter, three dots, a letter) in my own text, added over the day |
+| `voice_traces` | Fillers (um, uh, erm, as whole words) and mid-sentence pauses (a letter, three dots, a letter) in my own text, added over the day |
 
 A day without messages has 0 in every column.
 
@@ -53,3 +53,5 @@ A day without messages has 0 in every column.
 ## To rebuild it:
 
 Open `R Assignment.Rproj` in RStudio and run `source("extract/extract.R")`. It takes about four minutes and needs the `jsonlite` package.
+
+Figure 1 of the report, which follows one real prompt through these steps, is drawn by `source("extract/process.R")` into `portfolio/process.png`. It counts the prompt with this script's own rules, so its numbers always agree with the dataset.

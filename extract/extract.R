@@ -8,7 +8,7 @@
 #             pasted text or code
 #   actions   actions Claude took in reply: running a command, reading or editing
 #             a file, searching the web
-#   traces    fillers (um, uh, erm) and mid-sentence pauses ("word... word") in my words
+#   voice_traces  fillers (um, uh, erm) and mid-sentence pauses ("word... word") in my words
 #
 # Where the days come from: Claude Code deletes a Cursor session's log 30 days
 # after the session last changed. Each day is therefore read from the earliest
@@ -146,7 +146,7 @@ by_day <- function(m, from, to) {
              messages = as.vector(table(day[keep])),
              words    = as.vector(tapply(m$words[keep],   day[keep], sum, default = 0)),
              actions  = as.vector(tapply(m$actions[keep], day[keep], sum, default = 0)),
-             traces   = as.vector(tapply(m$traces[keep],  day[keep], sum, default = 0)))
+             voice_traces = as.vector(tapply(m$traces[keep], day[keep], sum, default = 0)))
 }
 
 october <- read.table(OCTOBER, header = TRUE, sep = "\t", stringsAsFactors = FALSE)
