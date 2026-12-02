@@ -1,5 +1,5 @@
 # Getting a feel for the data
-# Lesson 2 of the guide. In the report: section 3, a first look, chunks "colours", "days" (Figure 2) and "voice-traces" (Figure 3)
+# In the report: section 3, a first look, chunks "colours", "days" (Figure 2) and "voice-traces" (Figure 3)
 # Open R Assignment.Rproj first. Run one line at a time with Ctrl+Enter.
 # Pictures appear in the Plots tab (bottom right); use its arrows to go back to earlier
 # plots.

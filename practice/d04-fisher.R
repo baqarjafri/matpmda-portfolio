@@ -1,5 +1,5 @@
 # Do I take weekends off? Fisher's exact test
-# Lesson 4 of the guide. In the report: analysis 2, Fisher's exact test
+# In the report: analysis 2, Fisher's exact test
 # Open R Assignment.Rproj first. Run one line at a time with Ctrl+Enter.
 
 # ---- Set-up: the data and the worked-out columns (as in d01-the-data.R) ----

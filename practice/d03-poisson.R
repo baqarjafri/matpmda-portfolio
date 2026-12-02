@@ -1,5 +1,5 @@
 # Do my messages come at a steady rate, or in bursts? Poisson fit and chi-square
-# Lesson 3 of the guide. In the report: analysis 1, Poisson fit and chi-square test (Figures 4 and 5)
+# In the report: analysis 1, Poisson fit and chi-square test (Figures 4 and 5)
 # Open R Assignment.Rproj first. Run one line at a time with Ctrl+Enter.
 
 # ---- Set-up: the data and the worked-out columns (as in d01-the-data.R) ----

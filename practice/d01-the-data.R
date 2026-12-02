@@ -1,5 +1,5 @@
 # The data file
-# Lesson 1 of the guide. In the report: section 2, the data, chunks "data", "row", "column" and "derive"
+# In the report: section 2, the data, chunks "data", "row", "column" and "derive"
 # Open R Assignment.Rproj first, so that RStudio works inside the project folder.
 # Run one line at a time: put the cursor on a line and press Ctrl+Enter.
 # Printed results appear in the Console (bottom left).
