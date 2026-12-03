@@ -504,6 +504,8 @@ abline(v = 0.53, col = red, lwd = 2, lty = 2)           # its mirror image
 1. **Did my words per message change once Wispr Flow tidied my dictation?** There is no evidence of a change. The difference between the two periods is not significant at the 5% level (p = 0.60).
 2. **Which way did the average move, and by how much?** The average went down by about 5.4 words, from 96.4 to 91.0 words per message. But the standard error of that drop is about 10 words, twice the drop itself, so the data cannot tell it from chance. The drop is also close to the number of fillers and pauses Wispr Flow removes from a message (about 6 in every 100 words), so it may be little more than those.
 
+\needspace{12\baselineskip}
+
 ## 6. Linear regression: do longer messages bring more actions?
 
 **Why this question:** Welch's test found no clear change in my message length. Whether or not it changed, does length matter? On days my messages are longer, does Claude do more?
@@ -554,7 +556,12 @@ summary(fit)                          # the slope, its standard error and its p-
 
 **The verdict:** The p-value, 0.00002, is below 5%, so the slope is significant at the 5% level and I reject the null hypothesis. On days my messages are longer, Claude takes more actions per message.
 
-**Possible reasons:** A long message is often a full brief for a task, which sets Claude working. Or a large job may need both a long brief from me and many actions from Claude, so the job, not the length, drives both.
+**Possible reasons:** Two reasons could explain why longer messages go with more actions:
+
+1. **A long message is a full brief:** It gives more detail, and often two or three requests at once, so Claude has more files to read and edit and more checks to run.
+2. **The job drives both:** A big job, such as building a feature, needs both a long brief from me and many actions from Claude. The size of the job, not the length of the message, may drive both.
+
+**Why the points scatter:** My words per message explain only a little over a quarter of the variation ($R^2$ = 0.29), because what a message sets off depends on its context as much as on its length. I work in different workflows, mainly software development and agentic research. Some long messages set out the context of a project or a workflow, so Claude reads them and takes few actions. Some short messages start a workflow I have already set up, such as an agentic research run or a skill for the software development lifecycle (a saved set of steps for Claude to follow), and Claude then carries out many steps on its own. Words alone cannot decide how much Claude does. The context in which I write them decides it as well.
 
 **The fitted line:** $\widehat{\mathrm{apm}} = 5.0 + 0.17 \times \mathrm{wpm}$, where the hat on apm marks the actions per message that the line predicts. Each coefficient below is given as its estimate ± one standard error, from `summary(fit)`.
 
