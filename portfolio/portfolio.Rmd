@@ -435,6 +435,13 @@ sd(u$wpm) / sqrt(nrow(u))         # the standard error of the mean
 
 **The standard error:** The standard error is the standard deviation divided by $\sqrt{n}$, where n is the number of days, here 37.98/$\sqrt{58}$ = 5.0 words. It says how far my mean is likely to be from the true mean. With 58 days, more than the 30 the rule of thumb asks for, the estimated standard deviation is accurate enough to use.
 
+**Possible reasons:** The length of my messages depends on the project and on the stage it has reached. Two kinds of work pull it in opposite directions:
+
+1. **Building the context:** When I start a project, I explain what I want and why. When Claude's output needs fixing, I comment on it in detail. Both kinds of message run long.
+2. **Approving the steps:** Once the context is set, Claude works through a long task step by step, and I reply with a short message, often just an approval to go on.
+
+Most days mix the two, so the daily averages spread widely. The days I spent mostly on building context make the right tail of the histogram.
+
 **Answers:**
 
 1. **Are my daily words per message roughly normal?** Roughly, yes. The histogram has one peak and a moderate right tail, and this shape is close enough to normal for a t test.
