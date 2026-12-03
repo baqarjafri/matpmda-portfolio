@@ -60,12 +60,12 @@ Claude is my main working tool. I use it on most days, in the Claude desktop app
 
 1. **Is my use steady?** My use could be even from day to day, or come in bursts of heavy days with light days between.
 2. **Do I take weekends off?** If I rest at weekends, my days without Claude should fall at weekends.
-3. **Did voice dictation change how much I write?** On the evening of 18 October I began using Wispr Flow, a voice-dictation tool that tidies my speech before it reaches Claude.
+3. **Did Wispr Flow change how much I write?** I already dictated most of my messages, and they reached Claude word for word, fillers and all. On the evening of 18 October I began using Wispr Flow, a voice-dictation tool that tidies my speech before it reaches Claude.
 4. **Do longer messages make Claude do more?** A long message may be a fuller brief, which gives Claude more to do.
 
 ## What I ask, in six questions:
 
-The four things I wanted to know become six questions in two parts, and each question is answered with a method from the course. Question 1 asks whether my use is steady. Questions 2 and 3 ask whether I take weekends off, questions 4 and 5 ask whether voice dictation changed how much I write, and question 6 asks whether longer messages make Claude do more. Each part's first question comes from a picture in the first look, and within each part every answer raises the next question.
+The four things I wanted to know become six questions in two parts, and each question is answered with a method from the course. Question 1 asks whether my use is steady. Questions 2 and 3 ask whether I take weekends off, questions 4 and 5 ask whether Wispr Flow changed how much I write, and question 6 asks whether longer messages make Claude do more. Each part's first question comes from a picture in the first look, and within each part every answer raises the next question.
 
 | Part | Question | Method | Columns |
 |----------------|------------------------------------------|----------------------------|--------------------|
@@ -182,7 +182,7 @@ legend("topleft", c("weekday", "weekend"), col = c(blue, orange), lwd = 3, bty =
 
 **The questions it raises:** Is my use steady, or does it come in bursts? And are my empty days weekends? Part 1 answers both.
 
-**Wispr Flow:** On the evening of 18 October I began dictating with Wispr Flow, a voice-dictation tool that turns my speech into clean written text, without the fillers and broken-off phrases. Before that, my dictated messages reached Claude word for word.
+**Wispr Flow:** On the evening of 18 October I switched to Wispr Flow, a voice-dictation tool that turns my speech into clean written text, without the fillers and broken-off phrases. Before that, my dictated messages reached Claude word for word.
 
 ```{r voice-traces, fig.height = 3.2, fig.cap = "Fillers and pauses in my messages each day, grey before Wispr Flow and green with it. Dashed line: 19 October, my first full day with Wispr Flow."}
 plot(d$date, d$voice_traces, pch = 16,
@@ -496,6 +496,8 @@ abline(v = 0.53, col = red, lwd = 2, lty = 2)           # its mirror image
 **The p-value:** The observation is my t, −0.53. Here "more extreme" means a t at least as far from zero as mine, in either direction. Its probability is the area beyond the two red lines. My t sits near the middle of the curve, where values are common if the null is true, and the p-value is 0.60.
 
 **The verdict:** The p-value, 0.60, is above 5%, so the result is not significant at the 5% level and I fail to reject the null hypothesis. The data give no evidence that Wispr Flow changed my mean words per message.
+
+**Possible reason:** I was dictating most of my messages before Wispr Flow too, as the fillers in Figure 3 show, so the tool mainly changed how my words look, not how much I say. The length of my messages follows the project and the stage it has reached (analysis 4), and that did not change on 19 October.
 
 **Answers:**
 
