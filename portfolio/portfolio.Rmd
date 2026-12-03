@@ -326,6 +326,11 @@ My result, two weekend days off, is the most likely count (0.333).
 
 **The verdict:** The p-value, 1, is above 5%, so the result is not significant at the 5% level and I fail to reject the null hypothesis. The data give no evidence that my chance of using Claude on a day differs between weekends and weekdays.
 
+**Possible reasons:** I use Claude at weekends about as often as on weekdays. Two reasons could explain it:
+
+1. **I have no fixed working week:** As a student and researcher with my own projects, I work on any day, and weekends are when I catch up on coursework and research.
+2. **Classes and events bring my days off:** On a class day I travel from Glasgow to Stirling, and I often use Claude little or not at all. Other events bring days off too, on any day of the week.
+
 **What if:** If two more weekend days had been days off, the result would still not have been significant at the 5% level (p = 0.21):
 
 ```{r fisher-whatif}
