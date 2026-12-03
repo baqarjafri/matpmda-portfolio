@@ -344,6 +344,8 @@ fisher.test(M2)                       # the same test on this table
 1. **Do I use Claude on fewer days at weekends, to rest?** There is no evidence of it. I used Claude on 89% of weekend days and 91% of weekdays.
 2. **Do I use Claude on more days at weekends, to catch up?** There is no evidence of this either. The difference is not significant at the 5% level (p = 1). With only 6 days off, the test could detect only a large difference.
 
+\needspace{12\baselineskip}
+
 ## 3. Bayes's theorem with a beta prior: what share of my messages falls at weekends?
 
 **Why this question:** Fisher's test counts a day as "used" whether I sent one message or seventy. The share of my messages sent at weekends shows how much I use Claude on those days.
@@ -387,6 +389,8 @@ pbeta(p0, 3 + a, 7 + b, lower.tail = FALSE)    # Prob(p > 18/64) after the data
 ```
 
 **How to read it:** The x axis is $p$, and the y axis is density. The taller the curve above a value of $p$, the more I believe that value. The grey prior is low and wide because I was unsure; the blue posterior is a tall, narrow peak.
+
+**Possible reason:** Weekends hold about their share of my messages because I treat them as working days. A project that is moving, or a deadline, can fill a weekend, while rest or an event can empty one, and over the weeks these even out.
 
 **What if:** A very different prior, a guess of 10% with the same weight, Beta(1, 9), gives almost the same posterior mean (0.286):
 
