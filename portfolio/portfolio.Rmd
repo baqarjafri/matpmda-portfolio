@@ -272,7 +272,10 @@ abline(v = B, col = red, lwd = 2)                         # my B: 49.3
 
 **The verdict:** The p-value, 1.2e-10, is far below 5%, so the result is significant at the 5% level and I reject the null hypothesis. My daily message counts do not follow a Poisson distribution.
 
-**Possible reasons:** A project that is moving, or a deadline, brings a run of heavy days; lectures, travel and rest bring light ones.
+**Possible reasons:** Figure 2 shows that heavy days come in runs, such as 18 to 21 October and 9 to 12 November, and so do light ones, such as 14 to 18 November, when four of the five days had no messages. Two reasons could explain the bursts:
+
+1. **My work comes in pushes:** A project that is moving, or a deadline, brings a run of heavy days, and classes, travel or rest bring a run of light ones.
+2. **The kind of work sets the count:** On a software development day, Claude and I swap many messages as we fix and test. On an agentic research day, a few messages start long runs that Claude works through on its own. So a day's message count shows how much back-and-forth the day had, not how much work it held.
 
 **Answers:**
 
