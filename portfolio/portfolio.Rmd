@@ -632,3 +632,36 @@ The slope doubles, to 0.34 ± 0.09 actions per message for each extra word, and 
 
 **Part 2's answer:** Wispr Flow cleaned my words but did not detectably change how many I write, and on days my messages are longer, Claude does more.
 
+# Conclusions:
+
+## What I found:
+
+1. **My use is not steady (analysis 1):** A Poisson distribution fits my daily message counts badly, and the misfit is significant at the 5% level (B = 49.3, p = 1.2e-10). I have too many light days and too many heavy ones, and the variance of my daily counts is 13 times their mean.
+2. **No sign that I take weekends off (analysis 2):** I used Claude on 89% of weekend days and 91% of weekdays, and Fisher's exact test finds no difference that is significant at the 5% level (p = 1).
+3. **Weekends get about their share of my messages (analysis 3):** They hold 28.7% of my messages, against 28.1% of the days. After the data, the chance that the weekend share is above the weekends' share of the days is 71%, a lean rather than a certainty.
+4. **On a typical day, my messages average about 93 words (analysis 4):** The mean is 93.2 ± 5.0 words per message, and the daily averages spread roughly normally around it.
+5. **Wispr Flow did not detectably change my message length (analysis 5):** The mean fell from 96.4 to 91.0 words per message, but the drop is not significant at the 5% level, so Welch's test cannot tell it from chance (t = −0.53, p = 0.60).
+6. **Longer messages go with more actions (analysis 6):** On the 57 days with two or more messages, Claude takes about 1.7 ± 0.4 more actions per message for every 10 extra words per message, and the slope is significant at the 5% level (p = 0.00002). 5 October, when a single message started an agentic experiment of more than 13 hours, is left out by a stated rule; with it, the slope would double.
+
+## How the findings fit together:
+
+Part 1 asked when I use Claude. My use comes in bursts rather than at a steady rate (finding 1), but there is no sign that the bursts follow the week. I use Claude on weekend days about as often as on weekdays (finding 2), and weekends hold about their share of my messages (finding 3). Analysis 1 suggests reasons for the bursts, such as a project that is moving, a deadline, or the kind of work, but these data cannot test them.
+
+Part 2 asked how I write to Claude. On a typical day my messages average about 93 words (finding 4). From the day I began using Wispr Flow, the fillers and pauses in my words almost vanished (Figure 3), but the number of words I write did not detectably change (finding 5). What does change with the length of my messages is how much Claude does in reply (finding 6).
+
+## What surprised me, and what I learned:
+
+**What surprised me:** I was surprised by how bursty my use is, with 6 days without a single message and a busiest day of 78. I was also surprised that Wispr Flow cleaned my words so completely, from about 6 fillers and pauses per 100 words to almost none, without detectably changing how many I write.
+
+**What a statistical mindset taught me:**
+
+- **No evidence is not the same as no difference:** p = 0.60 means my data cannot show a change in message length, not that there was none; the drop of 5.4 words may be real.
+- **Data can overwhelm a prior:** My recorded messages outweighed my 10 imaginary ones, so my October guess matters far less than what I recorded.
+
+## The limits:
+
+- **Days are not independent:** A project runs over several days, so busy days come in runs. The tests treat each day as independent, so their p-values are probably too small.
+- **Messages are not independent either:** The messages of one day share its weekend label, so the posterior in analysis 3 is narrower than it should be.
+- **A split, not an experiment:** Other things also changed after 19 October, such as the projects I was working on.
+- **An association, not a cause:** The regression shows that longer messages go with more actions, not that they cause them, and a day with few messages gives an unsteady average, as 5 October shows.
+- **What is counted:** A helper agent that Claude starts counts as one action, however much work it does. Only Claude Code is in the logs, not other AI tools.
