@@ -707,13 +707,5 @@ Part 2 asked how I write to Claude. On a typical day my messages average about 9
 
 **What a statistical mindset taught me:**
 
-- **No evidence is not the same as no difference:** p = 0.60 means my data cannot show a change in message length, not that there was none; the drop of 5.4 words may be real.
-- **Data can overwhelm a prior:** My recorded messages outweighed my 10 imaginary ones, so my October guess matters far less than what I recorded.
-
-## The limits:
-
-- **Days are not independent:** A project runs over several days, so busy days come in runs. The tests treat each day as independent, so their p-values are probably too small.
-- **Messages are not independent either:** The messages of one day share its weekend label, so the posterior in analysis 3 is narrower than it should be.
-- **A split, not an experiment:** Other things also changed after 19 October, such as the projects I was working on.
-- **An association, not a cause:** The regression shows that longer messages go with more actions, not that they cause them, and a day with few messages gives an unsteady average, as 5 October shows.
-- **What is counted:** A helper agent that Claude starts counts as one action, however much work it does. Only Claude Code is in the logs, not other AI tools.
+- **Every test follows the same chain:** I state a null hypothesis, that nothing unusual is happening, and an alternative hypothesis. I then find the p-value, the probability, if the null is true, of obtaining the observation or an observation more extreme. If the p-value is at or below the 5% significance level, I reject the null. If it is above 5%, I fail to reject it. In the regression (analysis 6), the null is that Claude takes the same number of actions per message, however many words my messages have. The p-value is 0.00002, so I reject the null. With Wispr Flow (analysis 5), the null is that my mean words per message stayed the same. The p-value is 0.60, so I fail to reject the null. Failing to reject does not prove that nothing changed. The drop of 5.4 words per message is small enough to have come from chance, so my data cannot show whether it is real.
+- **Data can change a belief:** Before counting, I guessed that about 30% of my messages fall at weekends. Bayes's theorem updated this guess with my 1,705 messages, and my estimate became 28.7%. A guess of 10%, held just as firmly, gives almost the same estimate, 28.6%. With this many messages, the answer comes from my data, not from my guess.
