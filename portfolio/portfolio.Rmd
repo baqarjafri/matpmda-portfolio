@@ -575,32 +575,6 @@ text(171, 65, "5 October, left out", pos = 2)     # label the arrow
 summary(fit)                          # the slope, its standard error and its p-value
 ```
 
-**The p-value:** The observation is my slope, 0.17. Here "more extreme" means a slope at least as far from zero as mine, in either direction. The p-value for the slope is 0.00002.
-
-**The verdict:** The p-value, 0.00002, is below 5%, so the slope is significant at the 5% level and I reject the null hypothesis. On days my messages are longer, Claude takes more actions per message.
-
-**Possible reasons:** Two reasons could explain why longer messages go with more actions:
-
-1. **A long message is a full brief:** It gives more detail, and often two or three requests at once, so Claude has more files to read and edit and more checks to run.
-2. **The job drives both:** A big job, such as building a feature, needs both a long brief from me and many actions from Claude. The size of the job, not the length of the message, may drive both.
-
-**Why the points scatter:** My words per message explain only a little over a quarter of the variation ($R^2$ = 0.29), because what a message sets off depends on its context as much as on its length. I work in different workflows, mainly software development and agentic research. Some long messages set out the context of a project or a workflow, so Claude reads them and takes few actions. Some short messages start a workflow I have already set up, such as an agentic research run or a skill for the software development lifecycle (a saved set of steps for Claude to follow), and Claude then carries out many steps on its own. Words alone cannot decide how much Claude does. The context in which I write them decides it as well.
-
-**The fitted line:** $\widehat{\mathrm{apm}} = 5.0 + 0.17 \times \mathrm{wpm}$, where the hat on apm marks the actions per message that the line predicts. Each coefficient below is given as its estimate ± one standard error, from `summary(fit)`.
-
-- **The slope:** 0.17 ± 0.04 actions per message for each extra word, or about 1.7 ± 0.4 for every 10 extra words. On a day my messages are 30 words longer, Claude takes about 5 more actions per message.
-- **The intercept:** 5.0 ± 3.6 actions per message, the actions after a message of no words. Its null, that a message of no words sets off no actions, is credible. The intercept is not significant at the 5% level (p = 0.17), so the data agree with a line that starts at zero.
-
-
-\needspace{8\baselineskip}
-
-**Why the line may start above zero:** The estimate of 5 actions is not significant, but two reasons could explain it:
-
-1. **Short messages still bring actions:** A short message such as "yes, continue" often approves a plan we have already agreed, so it can set Claude off on a lot of work. Claude also reads files and checks things before it acts, whatever the length of my message.
-2. **No short days to anchor the line:** No day averaged fewer than 10 words per message, because each day mixes long briefs with short replies. The intercept is the line carried back from 10 words to 0, so the slope sets it, not any day near zero.
-
-The line should not be used outside the range of my daily averages, 10 to 200 words per message.
-
 **Checking the four regression syndromes:** A residual is how far a day's point lies above or below the line.
 
 ```{r reg-resid, fig.height = 3.2, fig.cap = "Residuals in date order (left) and their histogram (right). Dashed line: zero, where the line fits a day exactly."}
@@ -614,9 +588,19 @@ hist(residuals(fit), main = "", col = lightblue, border = "white",
 
 - **A curve:** None. The points in Figure 10 rise along a straight line rather than a bend.
 - **A pattern over time:** None. In date order (left) the residuals wander evenly about zero.
-- **Two humps:** None. The histogram (right) has a single hump.
+- **Two humps:** None. The histogram (right) has a single hump, with a slightly longer right tail.
 - **A funnel:** None to speak of. The points in Figure 10 spread about as widely on days of long messages as on days of short ones.
 
+**The p-value:** The observation is my slope, 0.17. Here "more extreme" means a slope at least as far from zero as mine, in either direction. The p-value for the slope is 0.00002.
+
+**The verdict:** The p-value, 0.00002, is below 5%, so the slope is significant at the 5% level and I reject the null hypothesis. The data give strong evidence that on days my messages are longer, Claude takes more actions per message.
+
+**The fitted line:** $\widehat{\mathrm{apm}} = 5.0 + 0.17 \times \mathrm{wpm}$, where the hat on apm marks the actions per message that the line predicts. Each coefficient below is given as its estimate ± one standard error, from `summary(fit)`.
+
+- **The slope:** 0.17 ± 0.04 actions per message for each extra word, or about 1.7 ± 0.4 for every 10 extra words. On a day my messages are 30 words longer, Claude takes about 5 more actions per message.
+- **The intercept:** 5.0 ± 3.6 actions per message, the actions after a message of no words. Its null, that a message of no words sets off no actions, is credible. The intercept is not significant at the 5% level (p = 0.17), so the data agree with a line that starts at zero.
+
+The line should not be used outside the range of my daily averages, 10 to 200 words per message.
 
 \needspace{8\baselineskip}
 
@@ -624,14 +608,27 @@ hist(residuals(fit), main = "", col = lightblue, border = "white",
 
 ```{r reg-whatif}
 fitall <- lm(apm ~ wpm, data = u)               # the line through all 58 days
-summary(fitall)                                 # its slope and intercept
+coef(summary(fitall))                           # its slope and intercept, with standard errors
 ```
 
 The slope doubles, to 0.34 ± 0.09 actions per message for each extra word, and the intercept falls to −7.4 ± 8.6. This line crosses zero at about 22 words per message, so for shorter messages it would predict fewer than zero actions, which is impossible. One message moves the whole line, which is why my rule leaves it out.
 
 **Answers:**
 
-1. **On days my messages are longer, does Claude take more actions per message?** Yes. The slope is significant at the 5% level (p = 0.00002). My words per message explain a little over a quarter of the day-to-day variation in actions per message ($R^2$ = 0.29).
+1. **On days my messages are longer, does Claude take more actions per message?** Yes, the data give strong evidence of it. The slope is significant at the 5% level (p = 0.00002), and my words per message explain a little over a quarter of the day-to-day variation in actions per message ($R^2$ = 0.29).
 2. **How many more actions, for every 10 extra words?** About 1.7 ± 0.4 more actions per message come with every 10 extra words. This is an association, not proof that longer messages cause more work.
 
+**Possible reasons:** Two reasons could explain why longer messages go with more actions:
+
+1. **A long message is a full brief:** It gives more detail, and often two or three requests at once, so Claude has more files to read and edit and more checks to run.
+2. **The job drives both:** A big job, such as building a feature, needs both a long brief from me and many actions from Claude. The size of the job, not the length of the message, may drive both.
+
+**Why the points scatter:** What a message sets off depends on its context as much as on its length. I work in different workflows, mainly software development and agentic research. Some long messages set out the context of a project or a workflow, so Claude reads them and takes few actions. Some short messages start a workflow I have already set up, such as an agentic research run or a skill for the software development lifecycle (a saved set of steps for Claude to follow), and Claude then carries out many steps on its own. Words alone cannot decide how much Claude does. The context in which I write them decides it as well.
+
+**Why the line may start above zero:** The estimate of 5 actions is not significant, but two reasons could explain it:
+
+1. **Short messages still bring actions:** A short message such as "yes, continue" often approves a plan we have already agreed, so it can set Claude off on a lot of work. Claude also reads files and checks things before it acts, whatever the length of my message.
+2. **No short days to anchor the line:** No day averaged fewer than 10 words per message, because each day mixes long briefs with short replies. The intercept is the line carried back from 10 words to 0, so the slope sets it, not any day near zero.
+
 **Part 2's answer:** Wispr Flow cleaned my words but did not detectably change how many I write, and on days my messages are longer, Claude does more.
+
