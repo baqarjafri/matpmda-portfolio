@@ -520,12 +520,12 @@ abline(v = 0.53, col = red, lwd = 2, lty = 2)           # its mirror image
 
 **The verdict:** The p-value, 0.60, is above 5%, so the result is not significant at the 5% level and I fail to reject the null hypothesis. The data give no evidence that Wispr Flow changed my mean words per message.
 
-**Possible reason:** I was dictating most of my messages before Wispr Flow too, as the fillers in Figure 3 show, so the tool mainly changed how my words look, not how much I say. The length of my messages follows the project and the stage it has reached (analysis 4), and that did not change on 19 October.
-
 **Answers:**
 
 1. **Did my words per message change once Wispr Flow tidied my dictation?** There is no evidence of a change. The difference between the two periods is not significant at the 5% level (p = 0.60).
-2. **Which way did the average move, and by how much?** The average went down by about 5.4 words, from 96.4 to 91.0 words per message. But the standard error of that drop is about 10 words, twice the drop itself, so the data cannot tell it from chance. The drop is also close to the number of fillers and pauses Wispr Flow removes from a message (about 6 in every 100 words), so it may be little more than those.
+2. **Which way did the average move, and by how much?** The average went down by about 5.4 words, from 96.4 to 91.0 words per message. But the standard error of that drop is about 10 words, twice the drop itself, so the data cannot tell it from chance. Some of the drop may be the fillers Wispr Flow removes, such as um and uh.
+
+**Possible reason:** I was dictating most of my messages before Wispr Flow too, as the fillers in Figure 3 show, so the tool mainly changed how my words look, not how much I say. The length of my messages follows the project and the stage it has reached (analysis 4), and that did not change on 19 October.
 
 \needspace{12\baselineskip}
 
