@@ -218,9 +218,11 @@ legend("right", c("before Wispr Flow", "with Wispr Flow"),
 
 **The data:** The test uses `messages` on all 64 days.
 
+\needspace{6\baselineskip}
+
 **The hypotheses:**
 
-- H~0~: the number of messages I send in a day follows a Poisson distribution.
+- H~0~: the number of messages I send in a day follows a Poisson distribution; messages ~ Poisson($\lambda$).
 - H~1~: it does not.
 
 I estimate $\lambda$ by the mean of my daily counts, 26.6 messages per day.
@@ -246,10 +248,6 @@ prob <- c(sum(dpois(0:22, lambda)),            # the chance of each group, if Po
 expected <- 64 * prob                          # expected days in each group
 observed                                       # days I observed in each group
 round(expected, 1)                             # days a Poisson expects in each group
-B <- sum((observed - expected)^2 / expected)   # Pearson's chi-square statistic
-B
-# degrees of freedom: 5 groups, less 1 for the total, less 1 for lambda
-pchisq(B, df = 5 - 1 - 1, lower.tail = FALSE)
 mean(d$messages)                               # for a Poisson, the mean ...
 var(d$messages)                                # ... and the variance are equal
 ```
@@ -262,7 +260,16 @@ points(1:5, expected, pch = 16, cex = 1.8, col = grey)  # expected if Poisson
 
 **How to read it:** The x axis is the group of days, from 1 (0 to 22 messages) to 5 (32 or more), and the y axis is the number of days. Each blue bar is the number of days I observed, and each grey point is the number expected under a Poisson distribution.
 
-```{r poisson-curve, fig.height = 3.2, fig.cap = "Where my B lies. The curve is the chi-square distribution with 3 degrees of freedom, which shows the values B takes if the null is true. Dashed line: the 5% cut-off. Red line: my B."}
+**What I see:** Thirty days had 22 messages or fewer (6 of them none), and 22 days had 32 or more, where a Poisson distribution would give about 14 and 11. The variance of my daily counts is 13 times their mean, whereas a Poisson's variance equals its mean.
+
+```{r poisson-test}
+B <- sum((observed - expected)^2 / expected)   # Pearson's chi-square statistic
+B
+# degrees of freedom: 5 groups, less 1 for the total, less 1 for lambda
+pchisq(B, df = 5 - 1 - 1, lower.tail = FALSE)
+```
+
+```{r poisson-curve, fig.pos = "tbp", fig.height = 3.2, fig.cap = "Where my B lies. The curve is the chi-square distribution with 3 degrees of freedom, which shows the values B takes if the null is true. Dashed line: the 5% cut-off. Red line: my B."}
 x <- seq(from = 0, to = 55, by = 0.1)                    # values of B to draw
 plot(x, dchisq(x, df = 3), type = "l", lwd = 2,           # B if the null is true
      xlab = "B, the badness of fit", ylab = "Density")
@@ -270,19 +277,23 @@ abline(v = qchisq(0.95, df = 3), lty = 2)                 # the 5% cut-off: 7.8
 abline(v = B, col = red, lwd = 2)                         # my B: 49.3
 ```
 
-**The p-value:** The observation is my B, 49.3. Here "more extreme" means a larger B, a worse fit than mine. Its probability is the area under the curve to the right of the red line. The p-value is 1.2e-10. If the null were true, B would pass the 5% cut-off of 7.8 only one time in 20.
+**The p-value:** The observation is my B, 49.3. Here "more extreme" means a larger B, a worse fit than mine. Its probability is the area under the curve to the right of the red line. The p-value is 1.2e-10. The Poisson null is a benchmark for steady use, not what I expected, so the size of the misfit in Figure 4 matters more than how small the p-value is.
 
-**The verdict:** The p-value, 1.2e-10, is far below 5%, so the result is significant at the 5% level and I reject the null hypothesis. My daily message counts do not follow a Poisson distribution.
+**The verdict:** The p-value, 1.2e-10, is far below 5%, so the result is significant at the 5% level and I reject the null hypothesis. The data give strong evidence that my daily message counts do not follow a Poisson distribution.
+
+\needspace{6\baselineskip}
+
+**Answers:**
+
+1. **Do my daily message counts follow a Poisson distribution, as a steady rate would?** No. The test rejects a Poisson distribution at the 5% level (p = 1.2e-10), so the data give strong evidence that my messages do not come at a steady rate.
+2. **If not, how do my daily counts differ from it?** I have too many light days and too many heavy ones (Figure 4), and the variance of my daily counts is 13 times their mean. I work in bursts of heavy days, with light days between.
 
 **Possible reasons:** Figure 2 shows that heavy days come in runs, such as 18 to 21 October and 9 to 12 November, and so do light ones, such as 14 to 18 November, when four of the five days had no messages. Two reasons could explain the bursts:
 
 1. **My work comes in pushes:** A project that is moving, or a deadline, brings a run of heavy days, and classes, travel or rest bring a run of light ones.
 2. **The kind of work sets the count:** On a software development day, Claude and I swap many messages as we fix and test. On an agentic research day, a few messages start long runs that Claude works through on its own. So a day's message count shows how much back-and-forth the day had, not how much work it held.
 
-**Answers:**
-
-1. **Do my daily message counts follow a Poisson distribution, as a steady rate would?** No. The test rejects a Poisson distribution at the 5% level (p = 1.2e-10), so my messages do not come at a steady rate.
-2. **If not, how do my daily counts differ from it?** I have too many light days and too many heavy ones. Thirty days had 22 messages or fewer (6 of them none), and 22 days had 32 or more, where a Poisson distribution would give about 14 and 11. The variance of my daily counts is 13 times their mean, whereas a Poisson's variance equals its mean. I work in bursts of heavy days, with light days between.
+\needspace{12\baselineskip}
 
 ## 2. Fisher's exact test: do I take weekends off?
 
