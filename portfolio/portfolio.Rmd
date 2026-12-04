@@ -156,7 +156,7 @@ Claude already keeps the record my questions need, as a log of every session on 
 
 **The dates:** The data cover 64 days, from 24 September to 26 November 2026, starting in the first week of term.
 
-![How the data were extracted, with one real prompt followed through: its text, with the filler that the script counts shown in orange; its line in the session file, among the records of the actions that followed it; what the script counts in it; and its day's row in days.txt. The time in the session file is UTC, which in November is UK time.](process.jpg){width=95%}
+![How the data were extracted, with one real prompt followed through: its line in the session file, among the records of the actions that followed it, with the filler that the script counts shown in orange; what the script counts in it; and its day's row in days.txt. The time in the session file is UTC, which in November is UK time.](process.jpg){width=95%}
 
 ## The table, a row and a column:
 

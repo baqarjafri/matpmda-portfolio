@@ -1,9 +1,10 @@
 # process.R: draws Figure 1 of the portfolio, portfolio/process.png
 #
-# The figure shows the four steps from a prompt to a row of days.txt, and follows one
-# real prompt through them: its text, its line in the session file, what extract.R
-# counts in it, and its day's row. Every number is worked out here from the real files,
-# with extract.R's own rules, so the figure always agrees with the dataset.
+# The figure follows one real prompt through the three steps the report describes: the logs
+# (the prompt's line in its session file, with the records of the actions that follow it),
+# the script (what extract.R counts in the prompt) and the result (its day's row in days.txt).
+# Every number is worked out here from the real files, with extract.R's own rules, so the
+# figure always agrees with the dataset.
 #
 # Run it from the project folder: open "R Assignment.Rproj", then Source this file.
 
@@ -49,123 +50,179 @@ day  <- as.Date(format(when, "%Y-%m-%d", tz = "Europe/London"))
 days <- read.table("portfolio/days.txt", header = TRUE)
 near <- days[match(as.character(day + (-1:1)), days$date), ]
 
-# 5. Draw it --------------------------------------------------------------------------
-blue <- "#2a78d6"; pale <- "#eef4fc"; chip <- "#dbe9fb"; ink <- "#1f2328"
-mid  <- "#5b6470"; faint <- "#d9dde3"; orange <- "#eb6834"; light <- "#9ec5f4"
+# 5. The records the figure shows, by their line in the session file
+nxt  <- i + which(vapply(records[(i + 1):length(records)], function(l) is_prompt(fromJSON(l, simplifyVector = FALSE)), TRUE))[1]
+acts <- which(grepl('"type":"tool_use"', records[(i + 1):(nxt - 1)], fixed = TRUE)) + i
+res1 <- acts[1] + which(grepl('"type":"tool_result"', records[(acts[1] + 1):(acts[2] - 1)], fixed = TRUE))[1]
+rec  <- function(k) fromJSON(records[k], simplifyVector = FALSE)
+short <- function(id) paste0(substr(id, 1, 8), "\u2026")
+a1 <- rec(acts[1]); t1 <- rec(res1); a2 <- rec(acts[2]); np <- rec(nxt)
 
-rrect <- function(x0, y0, x1, y1, r = 1.6, col = "white", border = NA, lwd = 1.2) {
-  t <- seq(0, pi / 2, length.out = 12)
+# The prompt's text, split at the fillers and pauses the script counts
+content <- r$message$content
+bare <- function(p) sub("(*UCP)", "", p, fixed = TRUE)
+hits <- gregexpr(paste0("(*UCP)(?:", bare(FILLER), "|", bare(PAUSE), ")"), content, perl = TRUE)[[1]]
+pieces <- list(); at <- 1
+if (hits[1] > 0) for (h in seq_along(hits)) {
+  s <- hits[h]; e <- s + attr(hits, "match.length")[h] - 1
+  pieces <- c(pieces, list(list(substr(content, at, s - 1), "hl")), list(list(substr(content, s, e), "um")))
+  at <- e + 1
+}
+pieces <- c(pieces, list(list(substr(content, at, nchar(content)), "hl")))
+
+S <- function(t, k = "code") list(t, k)      # k: code, dim, hl (read by the script), um (filler), skip
+lines <- list(
+  list(n = i, tag = "my prompt", tagk = "blue", segs = c(list(
+    S(paste0('{"parentUuid":"', short(r$parentUuid), '", \u2026 ')), S('"type":"user"', "hl"),
+    S(', "message":{"role":"user", '), S('"content":"', "hl")), pieces, list(S('"', "hl"),
+    S(paste0('}, "uuid":"', short(r$uuid), '", ')), S(paste0('"timestamp":"', r$timestamp, '"'), "hl"),
+    S(', \u2026 "origin":{"kind":"human"}, \u2026}')))),
+  list(n = c(i + 1, acts[1] - 1), gap = sprintf("%d records that are neither a prompt nor an action", acts[1] - 1 - i)),
+  list(n = acts[1], tag = "action 1", tagk = "chip", segs = list(
+    S(paste0('{"parentUuid":"', short(a1$parentUuid), '", \u2026 "message":{\u2026 "content":[{')), S('"type":"tool_use"', "hl"),
+    S(', \u2026 '), S(paste0('"name":"', a1$message$content[[1]]$name, '"'), "hl"),
+    S(paste0(', \u2026}], \u2026}, \u2026 "type":"assistant", \u2026 "timestamp":"', a1$timestamp, '", \u2026}')))),
+  list(n = res1, tag = "its result", tagk = "grey", segs = list(
+    S(paste0('{"parentUuid":"', short(t1$parentUuid), '", \u2026 "type":"user", "message":{"role":"user", "content":[{\u2026 ')),
+    S('"type":"tool_result"', "skip"), S(paste0(', \u2026}]}, \u2026 "timestamp":"', t1$timestamp, '", \u2026}')))),
+  list(n = c(res1 + 1, acts[2] - 1), gap = sprintf("%d more records that are neither", acts[2] - 1 - res1)),
+  list(n = acts[2], tag = "action 2", tagk = "chip", segs = list(
+    S(paste0('{"parentUuid":"', short(a2$parentUuid), '", \u2026 "message":{\u2026 "content":[{')), S('"type":"tool_use"', "hl"),
+    S(', \u2026 '), S(paste0('"name":"', a2$message$content[[1]]$name, '"'), "hl"),
+    S(paste0(', \u2026}], \u2026}, \u2026 "type":"assistant", \u2026 "timestamp":"', a2$timestamp, '", \u2026}')))),
+  list(n = c(acts[2] + 1, nxt - 1), gap = sprintf("actions 3 to %d, each followed by its result", length(tools))),
+  list(n = nxt, tag = "my next prompt", tagk = "blue", segs = list(
+    S(paste0('{"parentUuid":"', short(np$parentUuid), '", \u2026 ')), S('"type":"user"', "hl"),
+    S(', "message":{"role":"user", "content":"\u2026"}, \u2026 '),
+    S(paste0('"timestamp":"', np$timestamp, '"'), "hl"), S(', \u2026}')))
+)
+
+# 6. Draw it --------------------------------------------------------------------------
+# Colours: the report's blue and orange, with greys for structure
+blue <- "#2a78d6"; pale <- "#eef4fc"; chip <- "#dbe9fb"; ink <- "#1f2328"; mid <- "#5b6470"
+grey <- "#8c959f"; rule <- "#d9dde3"; orange <- "#eb6834"; paper <- "#f6f8fa"; hlbg <- "#d6e6fa"
+
+W <- 6.5; H <- 2427 / 300
+png(OUT, width = W, height = H, units = "in", res = 300, type = "cairo", family = "Arial", pointsize = 10)
+par(mar = c(0, 0, 0, 0))
+plot.new(); plot.window(xlim = c(0, W), ylim = c(0, H), xaxs = "i", yaxs = "i")
+MONO <- "Consolas"; cexc <- 0.84
+cw <- strwidth("M", family = MONO, cex = cexc); lh <- 0.152
+
+rrect <- function(x0, y0, x1, y1, r = 0.06, col = "white", border = NA, lwd = 1) {
+  t <- seq(0, pi / 2, length.out = 10)
   polygon(c(x1 - r + r * cos(t), x0 + r - r * sin(t), x0 + r - r * cos(t), x1 - r + r * sin(t)),
           c(y1 - r + r * sin(t), y1 - r + r * cos(t), y0 + r - r * sin(t), y0 + r - r * cos(t)),
           col = col, border = border, lwd = lwd)
 }
-circle <- function(x, y, r, col) {
-  t <- seq(0, 2 * pi, length.out = 80); polygon(x + r * cos(t), y + r * sin(t), col = col, border = NA)
+L <- function(x, y, s, cex = 0.9, col = ink, font = 1, adj = c(0, 0.5), ...) text(x, y, s, cex = cex, col = col, font = font, adj = adj, ...)
+header <- function(y, k, name, rest) {
+  symbols(0.14, y, circles = 0.11, inches = FALSE, add = TRUE, bg = blue, fg = NA)
+  L(0.14, y, k, cex = 0.95, col = "white", font = 2, adj = c(0.5, 0.5))
+  L(0.33, y, name, cex = 1.05, font = 2)
+  L(0.33 + strwidth(name, cex = 1.05, font = 2) + 0.07, y, rest, cex = 1.05, col = mid)
 }
-icon <- function(k, x, y) {                       # white pictograms inside the blue circles
-  if (k == 1) {                                   # a speech bubble
-    rrect(x - 2.4, y - 1.2, x + 2.4, y + 2, r = 0.8, col = "white")
-    polygon(c(x - 1.2, x - 0.2, x - 1.8), c(y - 1.2, y - 1.2, y - 2.6), col = "white", border = NA)
+arrow_down <- function(x, y0, y1, col = blue) arrows(x, y0, x, y1, length = 0.07, lwd = 1.6, col = col)
+
+# Wrap a list of segments into rows of at most ncol characters, breaking at spaces
+wrap_segs <- function(segs, ncol, ncol2 = ncol) {
+  txt <- paste(vapply(segs, `[[`, "", 1), collapse = "")
+  kind <- rep(vapply(segs, `[[`, "", 2), nchar(vapply(segs, `[[`, "", 1)))
+  ch <- strsplit(txt, "")[[1]]; rows <- list(); s <- 1
+  while (s <= length(ch)) {
+    nc <- if (length(rows)) ncol2 else ncol
+    e <- min(s + nc - 1, length(ch))
+    if (e < length(ch)) { sp <- which(ch[s:e] == " "); if (length(sp)) e <- s + max(sp) - 1 }
+    rows <- c(rows, list(list(ch = ch[s:e], kind = kind[s:e]))); s <- e + 1
   }
-  if (k == 2) {                                   # a page with lines
-    polygon(c(x - 1.9, x + 1.0, x + 1.9, x + 1.9, x - 1.9), c(y + 2.5, y + 2.5, y + 1.6, y - 2.5, y - 2.5),
-            col = "white", border = NA)
-    segments(x - 1.2, y + c(1.0, 0, -1.0), x + 1.2, y + c(1.0, 0, -1.0), col = blue, lwd = 1.3)
-  }
-  if (k == 3) {                                   # a tally: three bars of rising height
-    rect(x - 2.2 + c(0, 1.6, 3.2), y - 2.2, x - 1.2 + c(0, 1.6, 3.2), y - 2.2 + c(2.2, 3.4, 4.6),
-         col = "white", border = NA)
-  }
-  if (k == 4) {                                   # a table grid
-    rect(x - 2.4, y - 2, x + 2.4, y + 2, col = "white", border = NA)
-    segments(x - 2.4, y + c(0.7, -0.6), x + 2.4, y + c(0.7, -0.6), col = blue, lwd = 1)
-    segments(x - 0.6, y - 2, x - 0.6, y + 2, col = blue, lwd = 1)
-    rect(x - 2.4, y + 0.7, x + 2.4, y + 2, col = light, border = NA)
+  rows
+}
+draw_row <- function(row, x0, y) {
+  runs <- rle(row$kind); end <- cumsum(runs$lengths); start <- end - runs$lengths + 1
+  for (j in seq_along(runs$values)) {
+    k <- runs$values[j]; s <- paste(row$ch[start[j]:end[j]], collapse = "")
+    x <- x0 + (start[j] - 1) * cw
+    if (k %in% c("hl", "um")) rect(x, y - lh * 0.46, x + nchar(s) * cw, y + lh * 0.46, col = hlbg, border = NA)
+    col <- switch(k, code = mid, dim = grey, hl = ink, um = orange, skip = grey)
+    text(x, y, s, family = MONO, cex = cexc, col = col, adj = c(0, 0.5), font = if (k == "um") 2 else 1)
   }
 }
-txt <- function(x, y, s, cex = 0.7, col = ink, ...) text(x, y, s, cex = cex, col = col, adj = c(0, 0.5), ...)
 
-steps <- list(
-  list(title = "I send a prompt", def = c("A prompt is a message I type or", "dictate to Claude, asking it to", "do something.")),
-  list(title = "Claude Code logs it", def = c("Each prompt, and each action", "Claude takes in reply, is saved", "as one line of a session file.")),
-  list(title = "The script counts it", def = c("extract.R counts the prompt's", "words, its fillers and pauses,", "and the actions that follow it.")),
-  list(title = "Each day is totalled", def = c("All the prompts of one UK date", "are added into one row of", "days.txt."))
-)
-heights <- c(32, 25, 24, 25); gap <- 3.5; head_h <- 7
-H <- sum(heights) + gap * 3 + head_h + 1
+# ---- Band 1: the logs ----------------------------------------------------------------
+y <- H - 0.17
+header(y, "1", "The logs:", "my prompt's line in its session file, as saved")
+top <- y - 0.2; gut <- 0.66; tagw <- 1.12
+x0 <- gut + 0.1; ncol <- floor((W - x0 - tagw - 0.1) / cw); ncol2 <- floor((W - x0 - 0.14) / cw)
+wrapped <- lapply(lines, function(l) if (is.null(l$gap)) wrap_segs(l$segs, ncol, ncol2) else NULL)
+nrows <- sum(vapply(seq_along(lines), function(k) if (is.null(lines[[k]]$gap)) length(wrapped[[k]]) else 1L, 1L))
+tabh <- 0.27; padv <- 0.07; recgap <- 0.07
+bot <- top - tabh - 2 * padv - nrows * lh - (length(lines) - 1) * recgap
+rrect(0.02, bot, W - 0.02, top, col = paper, border = rule)
+rect(0.02, top - tabh, W - 0.02, top - tabh, border = rule)
+L(0.14, top - tabh / 2, basename(SESSION), cex = 0.86, col = ink, family = MONO)
+L(W - 0.12, top - tabh / 2, sprintf("line %s of %s \u00b7 long fields shortened with \u2026", format(i, big.mark = ","), format(length(records), big.mark = ",")),
+  cex = 0.8, col = mid, adj = c(1, 0.5))
+rect(0.02, bot, gut, top - tabh, col = "#eef0f3", border = NA)
+yy <- top - tabh - padv - lh / 2
+for (k in seq_along(lines)) {
+  l <- lines[[k]]
+  if (!is.null(l$gap)) {
+    L(gut - 0.07, yy, sprintf("%d\u2013%d", l$n[1], l$n[2]), cex = 0.72, col = grey, family = MONO, adj = c(1, 0.5))
+    L(x0, yy, l$gap, cex = 0.82, col = grey, font = 3)
+    yy <- yy - lh - recgap; next
+  }
+  rows <- wrapped[[k]]
+  if (l$tagk == "blue") rect(0.02, yy - (length(rows) - 0.5) * lh - 0.02, W - 0.02, yy + lh / 2 + 0.02, col = "#e3eefc", border = NA)
+  L(gut - 0.07, yy, l$n, cex = 0.8, col = if (l$tagk == "blue") blue else grey, family = MONO, adj = c(1, 0.5), font = if (l$tagk == "blue") 2 else 1)
+  for (rw in rows) { draw_row(rw, x0, yy); yy <- yy - lh }
+  tx <- W - tagw + 0.04; ty <- yy + lh * length(rows)
+  tcol <- switch(l$tagk, blue = blue, chip = chip, grey = "#e6e8eb")
+  rrect(tx, ty - 0.085, W - 0.1, ty + 0.085, r = 0.05, col = tcol)
+  L((tx + W - 0.1) / 2, ty, l$tag, cex = 0.8, col = if (l$tagk == "blue") "white" else ink, font = 2, adj = c(0.5, 0.5))
+  yy <- yy - recgap
+}
 
-png(OUT, width = 6.5, height = H * 0.065, units = "in", res = 300)
-par(mar = c(0, 0, 0, 0))
-plot.new(); plot.window(xlim = c(0, 100), ylim = c(0, H), asp = 1, xaxs = "i", yaxs = "i")
-
-txt(1, H - 3.5, "What happens", cex = 0.82, col = mid, font = 2)
-txt(46, H - 3.5, "One real prompt, followed through", cex = 0.82, col = mid, font = 2)
-
-tops <- H - head_h - c(0, cumsum(heights + gap))[1:4]
-cy <- tops - 5                                    # the icons' centres
-segments(6, cy[1], 6, cy[4], col = light, lwd = 4)
-
+# ---- Band 2: the script ----------------------------------------------------------------
+cols <- c(1.78, 2.98, 4.18, 5.38); colw <- 1.1           # centres of the four count columns
+y2 <- bot - 0.5
+arrow_down(W / 2, bot - 0.04, y2 + 0.2)
+header(y2, "2", "The script:", "what it counts in this prompt, with extract.R's rules")
+tt <- y2 - 0.2; tb <- tt - 1.0
+L(0.12, tt - 0.32, "This prompt", cex = 0.95, font = 2)
+L(0.12, tt - 0.52, format(as.POSIXct(when), "%d %b, %H:%M", tz = "Europe/London"), cex = 0.85, col = mid)
+L(0.12, tt - 0.69, "UK time", cex = 0.85, col = mid)
+vals <- c(1, words, length(tools), traces)
+labs <- c("message", "words", "actions", if (traces == 1) "filler or pause" else "fillers and pauses")
+notes <- list(c("I sent it, and it", "holds my own text"), c("in my own text", ""),
+              c(sprintf("%d commands,", commands), sprintf("%d edits, %d others", edits, others)),
+              c("the \u201cUm\u201d shown", "in orange"))
 for (k in 1:4) {
-  top <- tops[k]; bot <- top - heights[k]
-  circle(6, cy[k], 4.4, blue); icon(k, 6, cy[k])
-  txt(12.5, cy[k] + 0.4, paste0(k, ". ", steps[[k]]$title), cex = 0.86, font = 2)
-  for (j in seq_along(steps[[k]]$def)) txt(12.5, cy[k] - 5 - (j - 1) * 3.2, steps[[k]]$def[[j]], cex = 0.68, col = mid)
-  arrows(40.5, cy[k], 44.5, cy[k], length = 0.05, lwd = 1.6, col = blue)
-  rrect(46, bot, 99, top, r = 2, col = pale)
-
-  if (k == 1) {                                   # the prompt, with its fillers in orange
-    txt(48.5, top - 3.4, paste0("My prompt, ", format(when, "%e %B %Y, %H:%M", tz = "Europe/London")),
-        cex = 0.66, col = mid, font = 2)
-    rrect(48.5, bot + 2.5, 96.5, top - 6.2, r = 2.2, col = "white", border = light)
-    wrapped <- strwrap(typed, width = 60)
-    for (j in seq_along(wrapped)) {
-      y <- top - 9.4 - (j - 1) * 2.75; x <- 50.5
-      for (w in strsplit(wrapped[j], " ", fixed = TRUE)[[1]]) {
-        filler <- grepl("^(um+|uh+|erm)\\W*$", w, ignore.case = TRUE)
-        txt(x, y, w, cex = 0.6, col = if (filler) orange else ink, font = if (filler) 2 else 1)
-        x <- x + strwidth(paste0(w, " "), cex = 0.6, font = if (filler) 2 else 1)
-      }
-    }
-  }
-  if (k == 2) {                                   # its line among the lines of the session file
-    txt(48.5, top - 3.4, "Its session file, one record per line", cex = 0.66, col = mid, font = 2)
-    rrect(48.5, bot + 2, 96.5, top - 6, r = 1.2, col = "white", border = faint)
-    ys <- top - 8.6 - (0:5) * 2.75
-    rect(50.5, ys[1] - 0.6, 88.5, ys[1] + 0.6, col = faint, border = NA)
-    rect(50.5, ys[6] - 0.6, 80.5, ys[6] + 0.6, col = faint, border = NA)
-    rect(49.3, ys[2] - 1.25, 95.7, ys[2] + 1.25, col = chip, border = NA)
-    text(50.5, ys[2], sprintf('{"type": "%s", "timestamp": "%sZ", ...}', r$type, substr(r$timestamp, 1, 19)),
-         adj = c(0, 0.5), family = "mono", cex = 0.48, col = ink, font = 2)
-    for (j in 3:5) text(50.5, ys[j], '{"type": "assistant", ... "tool_use" ...}',
-                        adj = c(0, 0.5), family = "mono", cex = 0.48, col = "#9aa1ab")
-    txt(87, ys[4], paste(length(tools), "actions"), cex = 0.6, col = blue, font = 2)
-  }
-  if (k == 3) {                                   # the three counts
-    lab <- c(words, traces, length(tools)); cx <- c(48.5, 65, 81.5)
-    sub <- c("words", if (traces == 1) "filler or pause" else "fillers and pauses", "actions")
-    for (j in 1:3) {
-      rrect(cx[j], bot + 7.6, cx[j] + 15, top - 2.6, r = 1.8, col = "white", border = light)
-      text(cx[j] + 7.5, top - 7.2, lab[j], font = 2, cex = 1.2, col = c(blue, orange, blue)[j])
-      text(cx[j] + 7.5, bot + 10.2, sub[j], cex = 0.6, col = ink)
-    }
-    txt(48.5, bot + 4.6, "The filler is the orange word in the prompt.", cex = 0.58, col = mid)
-    txt(48.5, bot + 1.9, sprintf("The actions are %d commands, %d file edits and %d others.", commands, edits, others),
-        cex = 0.58, col = mid)
-  }
-  if (k == 4) {                                   # its day's row, between its neighbours
-    txt(48.5, top - 3.4, "days.txt, one row per day", cex = 0.66, col = mid, font = 2)
-    xs <- c(50, 62, 71.5, 79.5, 86.5)
-    rrect(48.5, bot + 4.4, 96.5, top - 6, r = 1.2, col = "white", border = faint)
-    for (j in 1:5) text(xs[j], top - 8.4, names(days)[j], adj = c(0, 0.5), family = "mono", cex = 0.45, col = mid)
-    for (j in 1:3) {
-      y <- top - 11.4 - (j - 1) * 2.9
-      if (j == 2) rect(49.3, y - 1.3, 95.7, y + 1.3, col = chip, border = NA)
-      for (m in 1:5) text(xs[m], y, near[j, m], adj = c(0, 0.5), family = "mono", cex = 0.52,
-                          col = if (j == 2) ink else "#9aa1ab", font = if (j == 2) 2 else 1)
-    }
-    txt(48.5, bot + 2.2, sprintf("My prompt is 1 of the %d messages counted on %s.", near$messages[2],
-                                 trimws(format(day, "%e %B"))), cex = 0.6, col = mid)
-  }
+  rrect(cols[k] - colw / 2, tb, cols[k] + colw / 2, tt, col = pale, border = NA)
+  L(cols[k], tt - 0.26, vals[k], cex = 2.0, font = 2, col = blue, adj = c(0.5, 0.5))
+  L(cols[k], tt - 0.52, labs[k], cex = 0.92, font = 2, adj = c(0.5, 0.5))
+  L(cols[k], tt - 0.71, notes[[k]][1], cex = 0.78, col = mid, adj = c(0.5, 0.5))
+  L(cols[k], tt - 0.86, notes[[k]][2], cex = 0.78, col = mid, adj = c(0.5, 0.5))
 }
+
+# ---- Band 3: the result ----------------------------------------------------------------
+y3 <- tb - 0.62
+for (k in 1:4) arrow_down(cols[k], tb - 0.04, y3 + 0.2)
+L(0.12, tb - 0.17, sprintf("+ the other %d messages", near$messages[2] - 1), cex = 0.82, col = mid)
+L(0.12, tb - 0.32, "of that day", cex = 0.82, col = mid)
+header(y3, "3", "The result:", "its day's row in days.txt, the file every analysis reads")
+rh <- 0.27; ttop <- y3 - 0.2
+hdr <- c("date", "messages", "words", "actions", "voice_traces")
+xs <- c(0.12, cols)
+rect(0.02, ttop - rh, W - 0.02, ttop, col = "#eef0f3", border = NA)
+for (k in 1:5) L(if (k == 1) xs[k] else xs[k], ttop - rh / 2, hdr[k], cex = 0.86, family = MONO, col = mid,
+                 adj = if (k == 1) c(0, 0.5) else c(0.5, 0.5))
+for (j in 1:3) {
+  yr <- ttop - rh * (j + 0.5)
+  if (j == 2) rect(0.02, yr - rh / 2, W - 0.02, yr + rh / 2, col = "#e3eefc", border = NA)
+  v <- c(as.character(near$date[j]), near$messages[j], near$words[j], near$actions[j], near$voice_traces[j])
+  for (k in 1:5) L(xs[k], yr, v[k], cex = 0.9, family = MONO, col = if (j == 2) ink else mid, font = if (j == 2) 2 else 1,
+                   adj = if (k == 1) c(0, 0.5) else c(0.5, 0.5))
+}
+segments(0.02, ttop - rh * 4, W - 0.02, ttop - rh * 4, col = rule)
 dev.off()
 cat("written:", OUT, "| words", words, "| fillers and pauses", traces, "| actions", length(tools), "\n")
