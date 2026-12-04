@@ -376,6 +376,8 @@ fisher.test(M2)$p.value               # the p-value of the same test on this tab
 
 **The data:** The method uses `messages`, added up over the 18 weekend days and the 46 weekdays. Each message is a yes-or-no outcome, sent at a weekend or not.
 
+\needspace{7\baselineskip}
+
 ```{r bayes-data}
 a  <- sum(d$messages[d$weekend])    # messages sent at weekends: 490
 b  <- sum(d$messages[!d$weekend])   # messages sent on weekdays: 1,215
@@ -407,18 +409,20 @@ pbeta(p0, 3 + a, 7 + b, lower.tail = FALSE)    # Prob(p > 18/64) after the data
 
 **How to read it:** The x axis is $p$, and the y axis is density. The taller the curve above a value of $p$, the more I believe that value. The grey prior is low and wide because I was unsure; the blue posterior is a tall, narrow peak.
 
-**Possible reason:** Weekends hold about their share of my messages because I treat them as working days. A project that is moving, or a deadline, can fill a weekend, while rest or an event can empty one, and over the weeks these even out.
-
 **What if:** A very different prior, a guess of 10% with the same weight, Beta(1, 9), gives almost the same posterior mean (0.286):
 
 ```{r bayes-whatif}
 (1 + a) / (10 + a + b)              # the posterior mean from a Beta(1, 9) prior
 ```
 
+\needspace{6\baselineskip}
+
 **Answers:**
 
 1. **What did I believe about the weekend share before the data, and what should I believe now?** Before the data I believed the share was about 30%, and I was not very sure. Now I believe it is 28.7%, almost exactly the weekends' 28.1% share of the days. The data overwhelm my prior, since a very different prior gives almost the same answer.
 2. **Is the weekend share above or below 18/64, the weekends' share of the days, and how sure can I be?** It is probably just above. The chance that $p$ is above 18/64 is now 71%, up from about even odds (51%) before the data. This 71% is a lean, not a certainty, and it is probably too high, because my messages are not independent.
+
+**Possible reason:** Weekends hold about their share of my messages because I treat them as working days. A project that is moving, or a deadline, can fill a weekend, while rest or an event can empty one, and over the weeks these even out.
 
 **Part 1's answer:** My use comes in bursts, and weekends look like weekdays. I use Claude on almost the same share of weekend days as weekdays (89% and 91%), and weekends hold about their share of my messages.
 
