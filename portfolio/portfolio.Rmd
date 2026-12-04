@@ -21,7 +21,7 @@ header-includes:
   - \definecolor{titleblue}{HTML}{1F5FAE}
   - \definecolor{keybg}{HTML}{EEF4FC}
   - \makeatletter
-  - \renewcommand{\maketitle}{\begin{titlepage}\centering\vspace*{1.2cm}{\LARGE\bfseries\color{titleblue} Talking to my coding agent:\par\vspace{4pt} when I prompt, how much I say, and what it does\par}\vspace{0.5cm}{\large An analysis of 64 days of my Claude Code logs,\par 24 September to 26 November 2026\par}\vspace{1.0cm}\includegraphics[width=\textwidth]{cover.png}\par{\small\color{gray} Messages I sent each day, with weekdays in blue and weekends in orange.\par}\vspace{1.0cm}\colorbox{keybg}{\parbox{0.86\textwidth}{\centering\vspace{6pt}\textbf{The key questions:}\par\vspace{4pt}\large Do I prompt my coding agent in bursts, or at a steady pace?\par Do I work as much at weekends as on weekdays?\par Did Wispr Flow change how much I write?\par When my prompts are wordier, does it take more actions?\par\vspace{6pt}}}\vfill{\large Baqar Jafri\par}\vspace{4pt}{\large\@date\par}\vspace{0.6cm}\end{titlepage}}
+  - \renewcommand{\maketitle}{\begin{titlepage}\centering\vspace*{1.2cm}{\LARGE\bfseries\color{titleblue} Talking to my coding agent:\par\vspace{4pt} when I prompt, how much I say, and what it does\par}\vspace{0.5cm}{\large An analysis of 64 days of my Claude Code logs,\par 24 September to 26 November 2026\par}\vspace{1.0cm}\includegraphics[width=\textwidth]{cover.png}\par{\small\color{gray} Each bar is one day; weekends are orange, and the dashed line is the average.\par}\vspace{1.0cm}\colorbox{keybg}{\parbox{0.86\textwidth}{\centering\vspace{6pt}\textbf{The key questions:}\par\vspace{4pt}\large Do I prompt my coding agent in bursts, or at a steady pace?\par Do I work as much at weekends as on weekdays?\par Did Wispr Flow change how much I write?\par When my prompts are wordier, does it take more actions?\par\vspace{6pt}}}\vfill{\large Baqar Jafri\par}\vspace{4pt}{\large\@date\par}\vspace{0.6cm}\end{titlepage}}
   - \AtBeginDocument{\def\endhead{\LT@end@hd@ft\LT@firsthead}}
   - \makeatother
 ---
@@ -44,15 +44,67 @@ lightblue <- "#9ec5f4"   # the bars of a histogram
 ```
 
 ```{r cover, include = FALSE}
-# The picture on the cover page: messages I sent each day, from the same file as the analyses
+# The picture on the cover page: when I prompt, how much I say and what it does, from the same file as the analyses
 cover <- read.table("days.txt", header = TRUE)                # one row per day
 cover$date <- as.Date(cover$date)                             # read the dates as dates
-png("cover.png", width = 6.5, height = 2.4, units = "in", res = 300, pointsize = 10)
-par(mar = c(2.2, 3.2, 0.5, 0.5), mgp = c(2, 0.5, 0))          # slim margins
-plot(cover$date, cover$messages, type = "h", lwd = 4, lend = 1, bty = "n", las = 1,
-     col = ifelse(weekdays(cover$date) %in% c("Saturday", "Sunday"), "#eb6834", "#2a78d6"),
-     xlab = "", ylab = "Messages that day")                   # one line per day, weekends orange
+weekend <- weekdays(cover$date) %in% c("Saturday", "Sunday")  # TRUE on Saturdays and Sundays
+used <- cover[cover$messages > 0, ]                           # the 58 days I used Claude
+two <- used[used$messages >= 2, ]                             # the 57 days of analysis 6
+per_day <- round(mean(cover$messages))                        # messages a day, on average (26.6)
+words <- round(mean(round(used$words / used$messages)))       # words per message on a typical day (93.2, analysis 4)
+acts <- round(mean(round(two$actions / two$messages)))        # actions per message on a typical day (20.9)
+pale <- "#eef4fc"; ink <- "#1f2328"; mid <- "#5b6470"         # box, text and note colours
+box <- function(x0, y0, x1, y1, r = 0.1) {                    # a pale box with rounded corners
+  t <- seq(0, pi / 2, length.out = 12)
+  polygon(c(x1 - r + r * cos(t), x0 + r - r * sin(t), x0 + r - r * cos(t), x1 - r + r * sin(t)),
+          c(y1 - r + r * sin(t), y1 - r + r * cos(t), y0 + r - r * sin(t), y0 + r - r * cos(t)),
+          col = pale, border = NA)
+}
+say <- function(x, y, s, cex = 1, col = ink, font = 1, adj = c(0, 0.5)) text(x, y, s, cex = cex, col = col, font = font, adj = adj)
+line <- function(x, y, parts, fonts = rep(1, length(parts)), cex = 1) {   # one line, some words in bold
+  for (k in seq_along(parts)) {
+    say(x, y, parts[k], cex = cex, font = fonts[k])
+    x <- x + strwidth(parts[k], cex = cex, font = fonts[k])
+  }
+}
+png("cover.png", width = 6.5, height = 3.0, units = "in", res = 300, pointsize = 10)
+par(mar = c(0, 0, 0, 0))                                      # no margins: one unit is one inch
+plot.new(); plot.window(xlim = c(0, 6.5), ylim = c(0, 3.0), xaxs = "i", yaxs = "i")
+# When I prompt: one bar a day, weekends orange, with the average as a dashed line
+say(0.1, 2.88, "When I prompt", col = blue, font = 2, cex = 1.1)
+line(0.1, 2.65, c("Over 64 days, I sent Claude ", paste(per_day, "messages a day"), " on average."), c(1, 2, 1), cex = 1.05)
+base <- 1.65; top <- 0.82; x0 <- 0.45; x1 <- 6.4
+x <- x0 + (seq_along(cover$date) - 0.5) / nrow(cover) * (x1 - x0)
+segments(x, base, x, base + top * cover$messages / max(cover$messages), lwd = 3.4, lend = 1,
+         col = ifelse(weekend, orange, blue))
+segments(x0 - 0.05, base, x1, base, col = "#c9cdd3")          # the baseline
+ya <- base + top * mean(cover$messages) / max(cover$messages)
+segments(x0 - 0.05, ya, x1, ya, lty = 2, col = mid)           # the average
+say(x0 - 0.09, ya, per_day, cex = 0.85, col = mid, adj = c(1, 0.5))
+ticks <- as.Date(c("2026-09-24", "2026-10-01", "2026-11-01", "2026-11-26"))
+xt <- x[match(ticks, cover$date)]
+segments(xt, base, xt, base - 0.04, col = "#c9cdd3")
+labs <- sub("^0", "", format(ticks, "%d %b"))
+say(xt[1:3], base - 0.13, labs[1:3], cex = 0.85, col = mid, adj = c(0.5, 0.5))
+say(xt[4] + 0.04, base - 0.13, labs[4], cex = 0.85, col = mid, adj = c(1, 0.5))   # the last date, kept inside
+# How much I say, and what it does: a speech bubble, an arrow, a terminal window
+box(0.1, 0.22, 2.85, 1.3)
+polygon(c(0.55, 0.95, 0.4), c(0.23, 0.23, 0.02), col = pale, border = NA)
+say(0.3, 1.05, "How much I say", col = blue, font = 2, cex = 1.1)
+line(0.3, 0.8, "On a typical day, my messages")
+line(0.3, 0.59, c("are about ", paste(words, "words"), " long, whether"), c(1, 2, 1))
+line(0.3, 0.38, "I type them or speak them.")
+arrows(2.93, 0.76, 3.29, 0.76, length = 0.1, lwd = 2, col = blue)   # what I say leads to what it does
+box(3.37, 0.22, 6.4, 1.3)
+rect(3.37, 1.17, 6.4, 1.2, col = "white", border = NA)
+symbols(3.52 + (0:2) * 0.1, rep(1.245, 3), circles = rep(0.025, 3), inches = FALSE, add = TRUE, bg = lightblue, fg = NA)
+say(3.57, 1.02, "What it does", col = blue, font = 2, cex = 1.1)
+line(3.57, 0.8, "For each message I send, Claude")
+line(3.57, 0.59, c("takes about ", paste(acts, "actions"), ", such as"), c(1, 2, 1))
+line(3.57, 0.38, "running a command or editing a file.")
 dev.off()                                                     # save the picture
+rm(cover, weekend, used, two, per_day, words, acts, pale, ink, mid, box, say, line,
+   base, top, x0, x1, x, ya, ticks, xt, labs)                 # later chunks start clean
 ```
 
 \newpage
