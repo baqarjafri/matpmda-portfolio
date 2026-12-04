@@ -322,11 +322,13 @@ M
 
 **Why this test:** Each day gives two yes-or-no answers (is it a weekend? did I use Claude?), so the days form a 2 × 2 table of counts. A chi-square test would need at least 5 expected days in every box, but under the null the box "weekend, not used" should hold fewer than 2 days (18 × 6 / 64 = 1.7). Fisher's exact test has no such limit.
 
-**The assumptions:** Each day falls in exactly one box, and the days are independent.
+**The assumptions:** Each day falls in exactly one box, and the test treats the days as independent. Four of my six days off fall in one break, 14 to 18 November, so the test rests on few separate events.
 
 ```{r fisher}
 fisher.test(M)                    # Fisher's exact test, two-sided unless told otherwise
 ```
+
+\needspace{10\baselineskip}
 
 **The p-value:** The observation is my 2 weekend days without Claude. As explained in class, with the row and column totals fixed, "more extreme" means a count less probable than mine, if the null is true. Two is the most probable count these totals allow, so every other count is more extreme, and the p-value is 1. R's `dhyper()` gives the chance of each count:
 
@@ -339,23 +341,25 @@ My result, two weekend days off, is the most likely count (0.333).
 
 **The verdict:** The p-value, 1, is above 5%, so the result is not significant at the 5% level and I fail to reject the null hypothesis. The data give no evidence that my chance of using Claude on a day differs between weekends and weekdays.
 
-**Possible reasons:** I use Claude at weekends about as often as on weekdays. Two reasons could explain it:
-
-1. **I have no fixed working week:** As a student and researcher with my own projects, I work on any day, and weekends are when I catch up on coursework and research.
-2. **Classes and events bring my days off:** On a class day I travel from Glasgow to Stirling, and I often use Claude little or not at all. Other events bring days off too, on any day of the week.
+\needspace{8\baselineskip}
 
 **What if:** If two more weekend days had been days off, the result would still not have been significant at the 5% level (p = 0.21):
 
 ```{r fisher-whatif}
 M2 <- matrix(c(4, 4, 42, 14), 2, 2)   # rows: weekdays, weekends; columns: not used, used
 M2
-fisher.test(M2)                       # the same test on this table
+fisher.test(M2)$p.value               # the p-value of the same test on this table
 ```
 
 **Answers:**
 
 1. **Do I use Claude on fewer days at weekends, to rest?** There is no evidence of it. I used Claude on 89% of weekend days and 91% of weekdays.
 2. **Do I use Claude on more days at weekends, to catch up?** There is no evidence of this either. The difference is not significant at the 5% level (p = 1). With only 6 days off, the test could detect only a large difference.
+
+**Possible reasons:** I use Claude at weekends about as often as on weekdays. Two reasons could explain it:
+
+1. **I have no fixed working week:** As a student and researcher with my own projects, I work on any day, and weekends are when I catch up on coursework and research.
+2. **Classes and events bring my days off:** On a class day I travel from Glasgow to Stirling, and I often use Claude little or not at all. Other events bring days off too, on any day of the week.
 
 \needspace{12\baselineskip}
 
