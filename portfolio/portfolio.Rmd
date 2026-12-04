@@ -3,6 +3,7 @@ title: "Talking to my coding agent: when I prompt, how much I say, and what it d
 subtitle: "An analysis of 64 days of my Claude Code logs, 24 September to 26 November 2026"
 author: "Baqar Jafri"
 date: "`r format(Sys.Date(), '%d %B %Y')`"
+papersize: a4
 output:
   pdf_document:
     highlight: kate
@@ -13,25 +14,33 @@ header-includes:
   - \usepackage{needspace}
   - \usepackage{xcolor}
   - \usepackage{float}
-  - \floatplacement{figure}{H}
+  - \usepackage{flafter}
   - \DeclareUnicodeCharacter{2212}{\ensuremath{-}}
   - \BeforeBeginEnvironment{verbatim}{\par\noindent\begin{minipage}{\linewidth}}
   - \AfterEndEnvironment{verbatim}{\end{minipage}\par}
   - \definecolor{titleblue}{HTML}{1F5FAE}
   - \definecolor{keybg}{HTML}{EEF4FC}
   - \makeatletter
-  - \renewcommand{\maketitle}{\begin{titlepage}\centering\vspace*{1.2cm}{\LARGE\bfseries\color{titleblue} Talking to my coding agent:\par\vspace{4pt} when I prompt, how much I say, and what it does\par}\vspace{0.5cm}{\large An analysis of 64 days of my Claude Code logs,\par 24 September to 26 November 2026\par}\vspace{1.0cm}\includegraphics[width=\textwidth]{cover.png}\par{\small\color{gray} Messages I sent each day, with weekdays in blue and weekends in orange.\par}\vspace{1.0cm}\colorbox{keybg}{\parbox{0.86\textwidth}{\centering\vspace{6pt}\textbf{The key questions:}\par\vspace{4pt}\large Do I prompt my coding agent in bursts, or at a steady pace?\par Do I work as much at weekends as on weekdays?\par When my prompts are wordier, does it take more actions?\par\vspace{6pt}}}\vfill{\large Baqar Jafri\par}\vspace{4pt}{\large\@date\par}\vspace{0.6cm}\end{titlepage}}
+  - \renewcommand{\maketitle}{\begin{titlepage}\centering\vspace*{1.2cm}{\LARGE\bfseries\color{titleblue} Talking to my coding agent:\par\vspace{4pt} when I prompt, how much I say, and what it does\par}\vspace{0.5cm}{\large An analysis of 64 days of my Claude Code logs,\par 24 September to 26 November 2026\par}\vspace{1.0cm}\includegraphics[width=\textwidth]{cover.png}\par{\small\color{gray} Messages I sent each day, with weekdays in blue and weekends in orange.\par}\vspace{1.0cm}\colorbox{keybg}{\parbox{0.86\textwidth}{\centering\vspace{6pt}\textbf{The key questions:}\par\vspace{4pt}\large Do I prompt my coding agent in bursts, or at a steady pace?\par Do I work as much at weekends as on weekdays?\par Did Wispr Flow change how much I write?\par When my prompts are wordier, does it take more actions?\par\vspace{6pt}}}\vfill{\large Baqar Jafri\par}\vspace{4pt}{\large\@date\par}\vspace{0.6cm}\end{titlepage}}
+  - \AtBeginDocument{\def\endhead{\LT@end@hd@ft\LT@firsthead}}
   - \makeatother
 ---
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE, comment = "", fig.width = 6, fig.align = "center",
-                      dev.args = list(pointsize = 13))
+                      fig.pos = "H", dev.args = list(pointsize = 13))
 # Slim margins on every chart: room for the axis labels, little empty space above
 knitr::knit_hooks$set(slim = function(before, options, envir) {
   if (before) par(mar = c(4.2, 4.2, 1, 1))
 })
 knitr::opts_chunk$set(slim = TRUE)
+# The figures share these colours
+blue      <- "#2a78d6"   # weekdays, and the days in general
+orange    <- "#eb6834"   # weekend days
+grey      <- "#8a8984"   # before Wispr Flow, and what I compare with
+green     <- "#008300"   # with Wispr Flow
+red       <- "#e34948"   # my result, marked on a test's picture
+lightblue <- "#9ec5f4"   # the bars of a histogram
 ```
 
 ```{r cover, include = FALSE}
@@ -65,7 +74,7 @@ Claude is my main working tool. I use it on most days, in the Claude desktop app
 
 ## What I ask, in six questions:
 
-The four things I wanted to know become six questions in two parts, and each question is answered with a method from the course. Question 1 asks whether my use is steady. Questions 2 and 3 ask whether I take weekends off, questions 4 and 5 ask whether Wispr Flow changed how much I write, and question 6 asks whether longer messages make Claude do more. Each part's first question comes from a picture in the first look, and within each part every answer raises the next question.
+The four things I wanted to know become six questions in two parts, and each question is answered with a different method from the course. Each part's first question comes from a picture in the first look, and within each part every answer raises the next question.
 
 | Part | Question | Method | Columns |
 |----------------|------------------------------------------|----------------------------|--------------------|
@@ -78,6 +87,8 @@ The four things I wanted to know become six questions in two parts, and each que
 | | 6. Do longer messages bring more actions? | Linear regression | `wpm`, `apm` |
 
 ## How I test:
+
+The six analyses use five significance tests (analyses 1, 2 and 5, and the slope and the intercept in analysis 6), a Bayesian update (analysis 3) and an estimated mean (analysis 4). Three what-ifs then show how a result changes when one count, the prior or one day changes.
 
 Every test uses the 5% significance level. A p-value at or below 5% makes a result significant at the 5% level, and I reject the null hypothesis. A p-value above 5% makes it not significant, and I fail to reject the null hypothesis. As defined in class, the p-value is the probability, if the null is true, of obtaining the observation or an observation more extreme. For each test, I say what "more extreme" means, and I fix its side before I look at the data.
 
@@ -93,7 +104,7 @@ Claude already keeps the record my questions need, as a log of every session on 
 
 **The dates:** The data cover 64 days, from 24 September to 26 November 2026, starting in the first week of term.
 
-![How the data were extracted, with one real prompt followed through: its text, with the filler that the script counts shown in orange; its line in the session file, among the records of the actions that followed it; what the script counts in it; and its day's row in days.txt. The time in the session file is UTC, which in November is UK time.](process.png){width=95%}
+![How the data were extracted, with one real prompt followed through: its text, with the filler that the script counts shown in orange; its line in the session file, among the records of the actions that followed it; what the script counts in it; and its day's row in days.txt. The time in the session file is UTC, which in November is UK time.](process.jpg){width=95%}
 
 ## The table, a row and a column:
 
@@ -115,6 +126,8 @@ d[1, ]                                        # row 1 only: one day
 
 Row 1 says that on 24 September 2026 I sent Claude 24 messages with 1,857 words in total, Claude took 578 actions in reply, and my words held 122 fillers and pauses.
 
+\needspace{11\baselineskip}
+
 **A column:**
 
 ```{r column}
@@ -122,8 +135,6 @@ d$messages                                    # one column: one value for each d
 ```
 
 A column holds one measurement for every day. `messages` is the number of messages I sent each day.
-
-\needspace{14\baselineskip}
 
 ## The columns, and what I work out in R:
 
@@ -156,18 +167,9 @@ head(u)                                   # the first six days used, all nine co
 
 Row 5, 28 September, is missing from `u`, because I sent no messages that day.
 
+\needspace{18\baselineskip}
+
 # A first look: what does my use look like day by day?
-
-The figures share these colours:
-
-```{r colours}
-blue      <- "#2a78d6"   # weekdays, and the days in general
-orange    <- "#eb6834"   # weekend days
-grey      <- "#8a8984"   # before Wispr Flow, and what I compare with
-green     <- "#008300"   # with Wispr Flow
-red       <- "#e34948"   # my result, marked on a test's picture
-lightblue <- "#9ec5f4"   # the bars of a histogram
-```
 
 ```{r days, fig.height = 3.2, fig.cap = "Messages I sent to Claude each day, with weekdays in blue and weekend days in orange."}
 plot(d$date, d$messages, type = "h", lwd = 3,
